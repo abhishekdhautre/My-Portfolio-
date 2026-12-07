@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  ============================================================================
+  TODO — screenshots to drop into /img  (optional: a gradient placeholder is
+  generated automatically for any file that is missing):
+
+    /img/skillcircle.png   → Skill Circle              (1024×640 landscape)
+    /img/chat.png          → Private Coded Chat        (1024×640 landscape)
+    /img/fixit.png         → FixIt                     (1024×640 landscape)
+    /img/expense.png       → Faculty Expense Tracker   (1024×640 landscape)
+    /img/society.png       → Society Management App    (1024×640 landscape)
+
+  Place screenshots in public/img and restart npm run dev to pick them up.
+  The resume lives in public; Three.js and the fonts load from their CDNs.
+  ============================================================================
+-->
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23070709'/%3E%3Ctext x='8' y='30' font-family='Georgia' font-size='32' fill='%23eeeeea'%3EA%3C/text%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abhishek Dhautre — Building Software People Can Use</title>
+<meta name="description" content="A scroll-driven WebGL film portfolio by Abhishek Dhautre — full-stack &amp; mobile developer, Pune, India.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Abhishek Dhautre — Building Software People Can Use">
+<meta property="og:description" content="A scroll-driven WebGL film portfolio — full-stack &amp; mobile developer, Pune, India.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://abhishek-dhautre-portfolio.vercel.app/abhishek-dhautre-portrait.jpeg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================================================
+   00 — DESIGN TOKENS + RESET
+   =========================================================================== */
+:root{
+  --bg:#000;
+  --ink:#f2f1e9;          /* warm off-white */
+  --dim:#98958a;
+  --line:rgba(255,255,255,.12);
+  --accent:#c8f169;       /* single global accent (brand lime) */
+  --scene-accent:#c8f169; /* swapped per active scene by JS */
+  --display:'Italiana',serif;
+  --body:'Outfit',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --bar:0;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:none}
+html::-webkit-scrollbar{display:none}
+body{
+  min-height:1200vh;                 /* the film's scroll runway */
+  background:var(--bg);color:var(--ink);
+  font-family:var(--body);font-weight:300;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+::selection{background:var(--accent);color:#000}
+:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+.mono{font-family:var(--mono);font-weight:400;letter-spacing:.14em;text-transform:uppercase}
+
+/* Hide the native cursor only on precise-pointer devices (custom cursor below).
+   Text fields keep a caret so typing stays usable. */
+@media (pointer:fine){
+  html,body,a,button,label,summary{cursor:none}
+  input,textarea{cursor:text}
+}
+
+/* ===========================================================================
+   01 — LAYERING
+   stage (film UI)  z3 · plain fallback section z4 · header z10 · skip z11
+   preloader z50 · custom cursor z60
+   =========================================================================== */
+#stage{position:fixed;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+#stage .hit{pointer-events:auto}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* ===========================================================================
+   02 — FIXED HEADER
+   =========================================================================== */
+.site-head{
+  position:fixed;top:0;left:0;right:0;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:20px clamp(18px,3vw,44px);
+  background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));
+}
+.brand{font-family:var(--display);font-size:clamp(17px,1.6vw,22px);letter-spacing:.02em;white-space:nowrap}
+.brand em{font-style:italic}
+.head-nav{display:flex;gap:clamp(14px,2.4vw,34px);font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.head-nav a{position:relative;padding:6px 2px;color:var(--dim);transition:color .3s}
+.head-nav a::after{content:"";position:absolute;left:0;bottom:0;height:1px;width:0;background:var(--accent);transition:width .35s cubic-bezier(.7,0,.3,1)}
+.head-nav a:hover,.head-nav a:focus-visible{color:var(--ink)}
+.head-nav a:hover::after{width:100%}
+.head-actions{display:flex;gap:10px}
+.btn{
+  font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  padding:10px 18px;border:1px solid rgba(255,255,255,.28);border-radius:999px;
+  transition:border-color .3s,background .3s,color .3s;white-space:nowrap;
+}
+.btn:hover{border-color:var(--accent);color:#000;background:var(--accent)}
+.btn.solid{background:var(--ink);color:#000;border-color:var(--ink)}
+.btn.solid:hover{background:var(--accent);border-color:var(--accent)}
+@media (max-width:767px){
+  .head-nav{display:none}
+  .site-head{padding:14px 16px}
+}
+
+/* ===========================================================================
+   03 — PRELOADER  (progress 0→100, name glitch-resolve, iris opens)
+   =========================================================================== */
+#preloader{
+  position:fixed;inset:0;z-index:50;background:#000;
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .6s ease;
+}
+#preloader.done{opacity:0;pointer-events:none}
+.pre-inner{width:min(1100px,calc(100% - 48px));display:flex;flex-direction:column;gap:clamp(16px,4vh,36px)}
+.pre-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+.pre-name{
+  font-family:var(--display);font-size:clamp(38px,8vw,110px);line-height:1;
+  letter-spacing:.01em;min-height:1em;
+}
+.pre-name .gl{color:var(--accent)}
+.pre-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-top:16px}
+.pre-count{font-family:var(--mono);font-weight:500;font-size:clamp(44px,9vw,104px);line-height:.9;font-variant-numeric:tabular-nums}
+.pre-count small{font-size:.3em;letter-spacing:.2em;color:var(--dim);vertical-align:super}
+.pre-label{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--dim);text-transform:uppercase;text-align:right}
+.pre-bar{height:1px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+.pre-bar i{position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left center}
+
+/* Iris: the film stage opens from the centre once the counter resolves. */
+#stage{clip-path:circle(0% at 50% 50%);transition:clip-path 1.15s cubic-bezier(.7,0,.2,1)}
+body.loaded #stage{clip-path:circle(150% at 50% 50%)}
+body.loaded #stage.open{clip-path:none;transition:none} /* release containment after the wipe */
+</style>
+<style>
+/* ===========================================================================
+   04 — SCENE PROGRESS
+   =========================================================================== */
+.progress{
+  position:absolute;top:50%;right:22px;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:7px;z-index:4;
+}
+.progress b{
+  display:block;width:26px;height:2px;background:rgba(255,255,255,.18);
+  transition:background .4s,width .4s,transform .4s;
+}
+.progress b.past{background:rgba(255,255,255,.45)}
+.progress b.active{background:var(--scene-accent);width:34px;transform:translateX(-4px)}
+
+/* ===========================================================================
+   05 - Skip link
+   =========================================================================== */
+.skip{
+  position:fixed;right:clamp(14px,2.4vw,36px);top:82px;z-index:11;
+  font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);
+  border-bottom:1px solid rgba(255,255,255,.25);padding-bottom:4px;transition:color .3s,border-color .3s;
+}
+.skip:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ===========================================================================
+   06 — CUSTOM DOUBLE-RING CURSOR  (inner dot snaps, outer ring lerps)
+   =========================================================================== */
+.cur-dot,.cur-ring{position:fixed;top:0;left:0;z-index:60;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .3s}
+body.cursor-on .cur-dot,body.cursor-on .cur-ring{opacity:1}
+.cur-dot{width:6px;height:6px;background:var(--accent);margin:-3px 0 0 -3px}
+.cur-ring{width:34px;height:34px;border:1px solid rgba(255,255,255,.55);margin:-17px 0 0 -17px;transition:opacity .3s,width .3s,height .3s,margin .3s,border-color .3s}
+body.cur-hot .cur-ring{width:56px;height:56px;margin:-28px 0 0 -28px;border-color:var(--accent)}
+body.cur-hot .cur-dot{background:#fff}
+@media (pointer:coarse){.cur-dot,.cur-ring{display:none}}
+
+/* ===========================================================================
+   07 — TEXT SLIDES  (25vw column grid, per-letter blur-up)
+   =========================================================================== */
+.slide{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:50vw;padding:0 clamp(20px,4vw,64px);
+  opacity:0;visibility:hidden;contain:layout paint;
+}
+.slide[data-side="left"]{left:0}
+.slide[data-side="right"]{left:50vw}
+@media(min-width:768px){
+  .slide[data-side="right"]{padding-right:max(76px,4vw)}
+}
+/* Extend the scrim vertically so its top and bottom never form a box. */
+#stage::before,#stage::after{
+  content:"";position:absolute;inset:0 50% 0 0;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.55),transparent 85%);
+  opacity:0;transition:opacity .45s
+}
+#stage::after{inset:0 0 0 50%;background:linear-gradient(270deg,rgba(0,0,0,.55),transparent 85%)}
+#stage:has(.slide.on[data-side="left"])::before,#stage:has(.slide.on[data-side="right"])::after{opacity:1}
+#gl{z-index:-1}
+.slide{z-index:2}
+.slide[data-side="center"]{left:0;width:100vw;text-align:center;padding:0 clamp(20px,8vw,120px)}
+.slide.on{opacity:1;visibility:visible}
+.slide-label{
+  font-family:var(--mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--scene-accent);margin-bottom:clamp(14px,2.4vh,26px);
+  display:flex;gap:14px;align-items:center;
+}
+.slide[data-side="center"] .slide-label{justify-content:center}
+.slide h1,.slide h2{
+  font-family:var(--display);font-weight:400;
+  font-size:clamp(44px,7.2vw,116px);line-height:1.02;letter-spacing:.005em;
+  margin-bottom:clamp(14px,2.6vh,30px);
+}
+.slide h2 em{font-style:italic;color:var(--scene-accent)}
+.word{display:inline-block;white-space:nowrap}
+.lt{
+  display:inline-block;opacity:0;transform:translateY(50px);
+  transition:opacity .8s ease,transform .9s cubic-bezier(.22,1,.36,1);
+}
+.slide.on .lt{opacity:1;transform:translateY(0)}
+.slide.entering .lt{will-change:transform,opacity}
+.slide-body{
+  max-width:56ch;font-size:clamp(14px,1.15vw,17px);line-height:1.7;color:#cfcdc3;
+  opacity:0;transform:translateY(18px);transition:opacity .7s ease .25s,transform .7s ease .25s;
+}
+.slide.on .slide-body{opacity:1;transform:none}
+.slide[data-side="center"] .slide-body{margin-inline:auto}
+.slide-stack{
+  margin-top:clamp(12px,2vh,20px);font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--dim);
+  opacity:0;transition:opacity .7s ease .4s;
+}
+.slide.on .slide-stack{opacity:1}
+.slide-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:clamp(12px,2vh,20px)}
+.slide-chips span{
+  font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  border:1px solid color-mix(in srgb,var(--scene-accent) 55%,transparent);
+  color:var(--scene-accent);padding:6px 12px;border-radius:999px;
+  opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease;
+}
+.slide.on .slide-chips span{opacity:1;transform:none}
+.slide.on .slide-chips span:nth-child(2){transition-delay:.12s}
+.slide.on .slide-chips span:nth-child(3){transition-delay:.24s}
+.slide-links{
+  display:flex;gap:clamp(16px,2vw,30px);margin-top:clamp(18px,3vh,32px);
+  font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  opacity:0;transition:opacity .7s ease .5s;
+}
+.slide.on .slide-links{opacity:1}
+.slide-links a{position:relative;padding-bottom:5px;color:var(--ink)}
+.slide-links a::after{content:"";position:absolute;left:0;bottom:0;height:1px;width:100%;background:currentColor;transform:scaleX(.35);transform-origin:left;transition:transform .4s cubic-bezier(.7,0,.3,1);opacity:.6}
+.slide-links a:hover::after,.slide-links a:focus-visible::after{transform:scaleX(1);opacity:1}
+.slide-links a.primary{color:var(--scene-accent)}
+
+/* hero extras ------------------------------------------------------------ */
+.hero-sub{
+  font-family:var(--mono);font-size:clamp(11px,1vw,13px);letter-spacing:.22em;text-transform:uppercase;
+  color:var(--dim);margin-bottom:clamp(16px,3vh,30px);
+  opacity:0;transition:opacity .8s ease .15s;
+}
+.slide.on .hero-sub{opacity:1}
+.ticker{
+  margin-top:clamp(22px,4vh,44px);padding-left:6%;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+  opacity:0;transition:opacity .9s ease .6s;
+}
+.slide.on .ticker{opacity:1}
+.ticker-track{display:flex;gap:44px;width:max-content;font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);white-space:nowrap;will-change:transform;animation:tick 26s linear 2.5s infinite;animation-play-state:paused}
+body.loaded .slide.on .ticker-track{animation-play-state:running}
+.ticker-track b{color:var(--ink);font-weight:500}
+@keyframes tick{to{transform:translateX(calc(-50% - 22px))}}
+
+/* experience slide ------------------------------------------------------- */
+.xp-entry{display:flex;gap:clamp(14px,2vw,30px);padding:clamp(12px,2vh,20px) 0;border-top:1px solid rgba(255,255,255,.12)}
+.xp-entry:first-of-type{border-top:0}
+.xp-date{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--scene-accent);white-space:nowrap;padding-top:5px;min-width:110px}
+.xp-entry h3{font-family:var(--body);font-weight:500;font-size:clamp(15px,1.3vw,19px);margin-bottom:6px}
+.xp-entry p{font-size:clamp(13px,1.05vw,15.5px);line-height:1.65;color:#bdbab0;max-width:62ch}
+.xp-tag{display:inline-block;margin-top:9px;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--scene-accent);border:1px solid color-mix(in srgb,var(--scene-accent) 50%,transparent);padding:4px 10px;border-radius:999px}
+
+/* cipher demo (scene 02) ------------------------------------------------- */
+.cipher{
+  margin-top:clamp(16px,3vh,26px);border:1px solid rgba(255,255,255,.16);
+  padding:14px 16px;max-width:520px;background:rgba(0,0,0,.45);
+  opacity:0;transform:translateY(14px);transition:opacity .7s ease .55s,transform .7s ease .55s;
+}
+.slide.on .cipher{opacity:1;transform:none}
+.cipher label{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin-bottom:9px}
+.cipher input{
+  width:100%;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.25);
+  color:var(--ink);font-family:var(--body);font-size:15px;padding:6px 2px;outline:none;
+}
+.cipher input:focus{border-color:var(--scene-accent)}
+.cipher output{
+  display:block;margin-top:11px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;
+  color:var(--scene-accent);word-break:break-all;min-height:1.4em;
+}
+.cipher small{display:block;margin-top:8px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
+
+/* contact slide ---------------------------------------------------------- */
+.contact-title{
+  font-size:clamp(52px,11vw,168px)!important;line-height:.98!important;
+}
+.mailbtn{
+  display:inline-flex;align-items:center;gap:14px;margin-top:clamp(20px,3.6vh,38px);
+  font-family:var(--mono);font-size:clamp(12px,1.2vw,15px);letter-spacing:.1em;text-transform:none;
+  border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:18px 34px;
+  background:rgba(0,0,0,.35);opacity:0;transform:translateY(16px);
+  transition:opacity .7s ease .45s,transform .7s ease .45s,border-color .3s,background .3s;
+  will-change:transform;
+}
+.slide.on .mailbtn{opacity:1;transform:none}
+.mailbtn:hover{border-color:var(--accent);background:var(--accent);color:#000}
+.socials{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,2vw,30px);
+  margin-top:clamp(20px,3.6vh,36px);
+  font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  opacity:0;transition:opacity .7s ease .6s;
+}
+.slide.on .socials{opacity:1}
+.socials a{color:var(--dim);transition:color .3s}
+.socials a:hover,.socials a:focus-visible{color:var(--accent)}
+
+/* orbiting skill labels (scene 07) -------------------------------------- */
+#orbit{position:absolute;inset:0;z-index:2;opacity:0;transition:opacity .6s ease}
+#orbit.on{opacity:1}
+#orbit span{
+  position:absolute;top:0;left:0;font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:rgba(242,241,233,.85);white-space:nowrap;
+  text-shadow:0 0 14px rgba(0,0,0,.9);will-change:transform;
+}
+</style>
+<style>
+/* ===========================================================================
+   08 — PLAIN, READABLE FALLBACK SECTION (bottom of the document)
+   =========================================================================== */
+#scroll-space{height:1200vh;pointer-events:none}
+#plain{
+  position:relative;z-index:4;background:#060607;color:var(--ink);
+  border-top:1px solid rgba(255,255,255,.14);
+  padding:clamp(60px,10vh,120px) clamp(20px,6vw,80px) 80px;
+}
+.plain-shell{max-width:1140px;margin:0 auto}
+#plain .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
+#plain h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,6vw,84px);line-height:1.04;margin-bottom:22px}
+#plain h1 em{font-style:italic;color:var(--accent)}
+#plain h2{font-family:var(--display);font-weight:400;font-size:clamp(30px,4vw,54px);margin-bottom:20px}
+#plain h2 em{font-style:italic;color:var(--accent)}
+#plain h3{font-family:var(--body);font-weight:500;font-size:19px;margin-bottom:8px}
+#plain p{font-size:16.5px;line-height:1.75;color:#c9c7bd;max-width:74ch}
+#plain section{padding:56px 0;border-top:1px solid rgba(255,255,255,.1)}
+#plain section:first-of-type{border-top:0;padding-top:0}
+.plain-lead{font-size:clamp(18px,2vw,23px)!important;color:var(--ink)!important;margin-bottom:18px}
+.plain-meta{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-top:14px}
+.plain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px;margin-top:30px}
+.plain-card{border:1px solid rgba(255,255,255,.12);padding:22px;background:#0a0a0b}
+.plain-card .ph{
+  position:relative;aspect-ratio:16/10;margin-bottom:18px;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.plain-card .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.plain-card .ph img.broken{display:none}
+.plain-card .ph img:not([src]){display:none}
+.plain-card .ph span{position:relative;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.85);text-align:center;padding:0 12px}
+.plain-card .tagline{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+.plain-card p{font-size:15px;line-height:1.65}
+.plain-card .stack{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-top:12px}
+.plain-card .links{display:flex;gap:18px;margin-top:16px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase}
+.plain-card .links a{border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:3px}
+.plain-card .links a:hover{color:var(--accent);border-color:var(--accent)}
+.plain-xp{padding:22px 0;border-top:1px solid rgba(255,255,255,.1)}
+.plain-xp:first-of-type{border-top:0}
+.plain-xp .when{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--accent);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.chips span{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;border:1px solid rgba(255,255,255,.22);padding:7px 13px;border-radius:999px;color:#d7d5cb}
+.plain-socials{display:flex;flex-wrap:wrap;gap:26px;margin-top:24px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.plain-socials a{border-bottom:1px solid rgba(255,255,255,.3);padding-bottom:4px}
+.plain-socials a:hover{color:var(--accent);border-color:var(--accent)}
+.plain-foot{margin-top:60px;padding-top:26px;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.plain-foot a:hover{color:var(--accent)}
+
+/* ===========================================================================
+   09 — MOBILE (<768px): scaled type, simpler film, no custom cursor
+   =========================================================================== */
+@media (max-width:767px){
+  .slide{width:100vw!important;left:0!important;padding:0 22px}
+  .slide h1,.slide h2{font-size:clamp(38px,11vw,64px)}
+  .contact-title{font-size:clamp(44px,13vw,72px)!important}
+  .slide-body{max-width:none;font-size:15px}
+  .progress{display:none}          /* keep the frame calm on small screens */
+  .skip{top:90px;font-size:9px}
+  .cipher{max-width:none}
+  .xp-entry{flex-direction:column;gap:4px}
+  .head-actions .btn:not(.solid){display:none}
+}
+
+/* ===========================================================================
+   10 — REDUCED MOTION: fades only — no sparks, no letter blur, no morph
+   =========================================================================== */
+@media (prefers-reduced-motion:reduce){
+  .lt{opacity:1!important;filter:none!important;transform:none!important;transition:none!important}
+  .slide-body,.slide-stack,.slide-links,.hero-sub,.ticker,.cipher,.mailbtn,.socials,.slide-chips span{
+    transition:opacity .3s ease!important;transform:none!important;
+  }
+  .ticker-track{animation:none!important}
+  #stage{transition:none!important;clip-path:none!important}
+}
+
+/* ===========================================================================
+   11 — NO-JS FALLBACK: no film, straight to the readable page
+   =========================================================================== */
+</style>
+<style>
+/* Keep the document readable even if the CDN or WebGL is unavailable. */
+body:not(.film-ready) :is(#preloader,#stage,.skip,.cur-dot,.cur-ring,#scroll-space){display:none}
+body:not(.film-ready){min-height:0}
+body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
+#plain :is(h1,h2,.plain-card){scroll-margin-top:100px}
+.slide{max-height:calc(100dvh - 172px);overflow:auto;scrollbar-width:thin}
+.slide[data-scene="6"]{width:min(70vw,1000px)}
+.slide[data-scene="6"] h2{font-size:clamp(34px,5.6vw,76px)}
+.slide[data-scene="6"] .slide-body{max-width:72ch}
+@media(min-width:768px) and (max-height:700px){
+  .slide[data-scene="6"] h2{font-size:40px;margin-bottom:10px}
+  .xp-entry{padding:8px 0}
+  .xp-entry p{line-height:1.45}
+}
+@media(min-width:768px) and (max-height:800px){
+  .slide[data-scene="7"] h2{font-size:clamp(48px,4.6vw,70px)}
+}
+.plain-card .ph img{z-index:1}
+.plain-grid{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+@media(max-width:767px){
+  .site-head{flex-wrap:wrap;gap:8px;background:linear-gradient(#060607ed,transparent)}
+  .head-actions .btn:not(.solid){display:block}
+  .btn{padding:7px 10px;font-size:10px}
+  .head-nav{display:flex;order:1;width:100%;justify-content:space-between;gap:5px}
+  .slide{max-height:calc(100dvh - 186px)}
+  .slide:not([data-scene="6"]):not([data-scene="8"]){
+    top:max(43dvh,135px);transform:none;max-height:calc(100dvh - max(43dvh,135px) - 12px)
+  }
+  .slide[data-scene="6"],.slide[data-scene="8"]{
+    top:120px;transform:none;max-height:calc(100dvh - 132px)
+  }
+  .slide:is([data-scene="2"],[data-scene="7"]) h2{font-size:36px;margin-bottom:12px}
+  .slide:is([data-scene="2"],[data-scene="7"]) .slide-body{font-size:14px;line-height:1.42}
+  .slide:is([data-scene="2"],[data-scene="7"]) .slide-stack{font-size:10px;letter-spacing:.08em;margin-top:8px}
+  .slide[data-scene="7"] .slide-body p{margin-bottom:8px!important}
+  .slide[data-scene="2"] .cipher{padding:8px 12px;margin-top:10px}
+  .skip{background:#050506db}
+  .cur-dot,.cur-ring{display:none}
+  html,body,a,button{cursor:auto}
+}
+</style>
+</head>
+<body id="top">
+
+<!-- ======================================================================
+     PRELOADER — progress counter + name glitch-resolve
+     ====================================================================== -->
+<div id="preloader" aria-hidden="true">
+  <div class="pre-inner">
+    <p class="pre-eyebrow">Portfolio 2026</p>
+    <div class="pre-name" id="pre-name">ABHISHEK DHAUTRE</div>
+    <div class="pre-foot">
+      <span class="pre-count"><span id="pre-count">000</span><small>/100</small></span>
+      <span class="pre-label">Loading</span>
+    </div>
+    <div class="pre-bar"><i id="pre-bar"></i></div>
+  </div>
+</div>
+
+<!-- ======================================================================
+     FIXED HEADER — always visible (also over the plain section)
+     ====================================================================== -->
+<header class="site-head">
+  <a class="brand" href="#top" data-hover>Abhishek <em>Dhautre</em></a>
+  <nav class="head-nav" aria-label="Scenes">
+    <a href="#plain-work" data-scene="1" data-hover>Work</a>
+    <a href="#plain-xp" data-scene="6" data-hover>Experience</a>
+    <a href="#plain-about" data-scene="7" data-hover>About</a>
+    <a href="#plain-contact" data-scene="8" data-hover>Contact</a>
+  </nav>
+  <div class="head-actions">
+    <a class="btn" href="/Abhishek_Dhautre_Resume.pdf" download="Abhishek_Dhautre_Resume.pdf" rel="noopener" data-hover>Resume</a>
+    <a class="btn solid" href="mailto:abhidhautre@gmail.com" data-hover>Let's talk</a>
+  </div>
+</header>
+
+<!-- ======================================================================
+     THE FILM STAGE — WebGL canvas + all fixed overlay UI
+     ====================================================================== -->
+<div id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <!-- orbiting skill labels (scene 07) -->
+  <div id="orbit" aria-hidden="true"></div>
+
+
+  <!-- ====================================================================
+       SCENE 00 — HERO
+       ==================================================================== -->
+  <article class="slide" data-scene="0" data-side="left">
+    <p class="slide-label">00 / Home</p>
+    <h1 class="slide-title" data-split>Building Software People Can Use</h1>
+    <p class="hero-sub">Full-stack &amp; mobile developer · Pune, India</p>
+    <div class="ticker" aria-label="Stats">
+      <div class="ticker-track">
+        <span><b>20+</b> REST APIs</span><span><b>2</b> internships</span><span><b>1</b> published app</span><span><b>2</b> university recognitions</span>
+        <span><b>20+</b> REST APIs</span><span><b>2</b> internships</span><span><b>1</b> published app</span><span><b>2</b> university recognitions</span>
+      </div>
+    </div>
+  </article>
+
+  <!-- ====================================================================
+       SCENE 01 — SKILL CIRCLE (violet)
+       ==================================================================== -->
+  <article class="slide" data-scene="1" data-side="right">
+    <p class="slide-label">01 / Work</p>
+    <h2 data-split>Skill Circle</h2>
+    <p class="slide-body">Skill Circle is a peer-to-peer skill-sharing platform designed to help people exchange knowledge, connect with learners, publish content, and track progress.</p>
+    <div class="slide-chips"><span>Best Project Award</span><span>MIT-ADT University</span></div>
+    <p class="slide-stack">React · Firebase · Firestore</p>
+    <div class="slide-links">
+      <a class="primary" href="https://skill-circle-kappa.vercel.app/" target="_blank" rel="noopener noreferrer" data-hover>View project ↗</a>
+      <a href="https://github.com/abhishekdhautre/Skill-Circle.git" target="_blank" rel="noopener noreferrer" data-hover>GitHub ↗</a>
+    </div>
+  </article>
+
+  <!-- ====================================================================
+       SCENE 02 — PRIVATE CODED CHAT (cyan) + live ciphertext demo
+       ==================================================================== -->
+  <article class="slide" data-scene="2" data-side="left">
+    <p class="slide-label">02 / Work</p>
+    <h2 data-split>Private Coded Chat</h2>
+    <p class="slide-body">A privacy-focused real-time messaging application built around client-side encryption, disappearing messages, and a simple two-person chat experience.</p>
+    <p class="slide-stack">Next.js · TypeScript · Firebase · Web Crypto</p>
+    <div class="cipher hit">
+      <label for="cipher-input">Live demo · type to scramble</label>
+      <input id="cipher-input" type="text" maxlength="48" autocomplete="off" spellcheck="false" placeholder="type something…" data-hover>
+      <output id="cipher-out" for="cipher-input">—</output>
+      <small>AES-256-GCM · encrypted in this browser</small>
+    </div>
+    <div class="slide-links">
+      <a class="primary" href="https://privatecodedchat.vercel.app/" target="_blank" rel="noopener noreferrer" data-hover>View project ↗</a>
+      <a href="https://github.com/abhishekdhautre/Private-Coded-Chat.git" target="_blank" rel="noopener noreferrer" data-hover>GitHub ↗</a>
+    </div>
+  </article>
+
+  <!-- ====================================================================
+       SCENE 03 — FIXIT (orange)
+       ==================================================================== -->
+  <article class="slide" data-scene="3" data-side="right">
+    <p class="slide-label">03 / Work</p>
+    <h2 data-split>FixIt</h2>
+    <p class="slide-body">A React Native application designed to make household repair guidance easier to discover, understand, and follow.</p>
+    <div class="slide-chips"><span>50+ repair guides</span></div>
+    <p class="slide-stack">React Native · Firebase · Firestore</p>
+    <div class="slide-links">
+      <a class="primary" href="#project-fixit" data-hover>View project &#8595;</a>
+      <a href="https://github.com/abhishekdhautre/Fixit.git" target="_blank" rel="noopener noreferrer" data-hover>GitHub ↗</a>
+    </div>
+  </article>
+
+  <!-- ====================================================================
+       SCENE 04 — FACULTY EXPENSE TRACKER (green)
+       ==================================================================== -->
+  <article class="slide" data-scene="4" data-side="left">
+    <p class="slide-label">04 / Work</p>
+    <h2 data-split>Faculty Expense Tracker</h2>
+    <p class="slide-body">A role-based expense workflow for advance requests, settlements, and reimbursements that replaced a manual process with digital validation and sync.</p>
+    <p class="slide-stack">React · Firebase · MySQL</p>
+    <div class="slide-links">
+      <a class="primary" href="#project-expense" data-hover>View project &#8595;</a>
+      <a href="https://github.com/abhishekdhautre/Faculty-Expense-Portal.git" target="_blank" rel="noopener noreferrer" data-hover>GitHub ↗</a>
+    </div>
+  </article>
+
+  <!-- ====================================================================
+       SCENE 05 — SOCIETY MANAGEMENT APP (amber)
+       ==================================================================== -->
+  <article class="slide" data-scene="5" data-side="right">
+    <p class="slide-label">05 / Work</p>
+    <h2 data-split>Society Management App</h2>
+    <p class="slide-body">A resident-facing application for notices, payments, QR visitor entry and digital receipts, backed by role-based access and 20+ REST APIs.</p>
+    <div class="slide-chips"><span>20+ REST APIs</span><span>Published on App Store + Google Play</span></div>
+    <p class="slide-stack">React Native · Spring Boot · PostgreSQL · MongoDB</p>
+    <div class="slide-links">
+      <a class="primary" href="#project-society" data-hover>View project &#8595;</a>
+      <a href="https://github.com/AbhiDhautre" target="_blank" rel="noopener noreferrer" data-hover>GitHub ↗</a>
+    </div>
+  </article>
+
+  <!-- ====================================================================
+       SCENE 06 — EXPERIENCE (exact copy from the live site)
+       ==================================================================== -->
+  <article class="slide" data-scene="6" data-side="left">
+    <p class="slide-label">06 / Experience</p>
+    <h2 data-split>Where I've worked</h2>
+    <div class="slide-body">
+      <p style="margin-bottom:18px">Hands-on development experience across production mobile applications and university systems.</p>
+      <div class="xp-entry">
+        <span class="xp-date">JUN — AUG 2026</span>
+        <div>
+          <h3>Software Developer Intern · Logic Works</h3>
+          <p>Built a society-management application with React Native and Spring Boot, including 20+ REST APIs, JWT role authentication, payments, PDF/Excel receipts, QR visitor entry, rate limiting, PostgreSQL, MongoDB Atlas, and production deployment.</p>
+          <span class="xp-tag">Published on App Store + Google Play</span>
+        </div>
+      </div>
+      <div class="xp-entry">
+        <span class="xp-date">2025</span>
+        <div>
+          <h3>Full Stack Developer Intern · MIT-ADT University</h3>
+          <p>Took ownership of the Faculty Expense Tracker, converting a manual reimbursement workflow into a digital system with automated validation, role-based dashboards, and real-time Firebase synchronization.</p>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- ====================================================================
+       SCENE 07 — ABOUT + SKILLS (labels orbit the orb in WebGL space)
+       ==================================================================== -->
+  <article class="slide" data-scene="7" data-side="right">
+    <p class="slide-label">07 / About</p>
+    <h2 data-split>Curious enough to build it</h2>
+    <div class="slide-body">
+      <p style="margin-bottom:14px">I like taking an idea from a rough problem statement to something that can actually be used.</p>
+      <p style="margin-bottom:14px">My work sits between frontend, mobile, backend integration, and product thinking. I'm comfortable working with databases, authentication, APIs, deployment, and the details that make an application reliable.</p>
+      <p>I like figuring out how things actually work — why a system behaves the way it does, where the interesting decisions were made. I'll pick up a tool I don't know yet and learn it properly rather than skim it.</p>
+    </div>
+    <p class="slide-stack">React · React Native · Firebase · Firestore · Java · Spring Boot · REST APIs · PostgreSQL · MySQL · MongoDB · TypeScript · JavaScript</p>
+  </article>
+
+  <!-- ====================================================================
+       SCENE 08 — CONTACT
+       ==================================================================== -->
+  <article class="slide" data-scene="8" data-side="center">
+    <p class="slide-label">08 / Contact</p>
+    <h2 class="contact-title" data-split>Let's make something.</h2>
+    <a class="mailbtn hit" id="mailbtn" href="mailto:abhidhautre@gmail.com" data-hover>abhidhautre@gmail.com <span aria-hidden="true">↗</span></a>
+    <nav class="socials" aria-label="Profiles">
+      <a href="https://github.com/AbhiDhautre" target="_blank" rel="noopener noreferrer" data-hover>GitHub</a>
+      <a href="https://www.linkedin.com/in/abhishek-dhautre" target="_blank" rel="noopener noreferrer" data-hover>LinkedIn</a>
+      <a href="https://x.com/AbhiDhautre" target="_blank" rel="noopener noreferrer" data-hover>X</a>
+      <a href="https://medium.com/@abhidhautre" target="_blank" rel="noopener noreferrer" data-hover>Medium</a>
+      <a href="https://leetcode.com/u/Abhi_Dhautre/" target="_blank" rel="noopener noreferrer" data-hover>LeetCode</a>
+      <a href="https://open.spotify.com/user/qhxmcwzsm8sbx8ac4r6x3oyj0?si=9f20b1b14c5f4958" target="_blank" rel="noopener noreferrer" data-hover>Spotify</a>
+    </nav>
+  </article>
+</div><!-- /#stage -->
+
+<!-- skip link: jumps to the readable version; flips to "back" once there -->
+<a class="skip" id="skip" href="#plain">Skip intro → plain version</a>
+
+<!-- custom cursor -->
+<div class="cur-dot" aria-hidden="true"></div>
+<div class="cur-ring" aria-hidden="true"></div>
+
+<!-- the film's scroll runway -->
+<div id="scroll-space" aria-hidden="true"></div>
+
+<!-- ======================================================================
+     PLAIN VERSION — normal, readable HTML for recruiters + accessibility
+     ====================================================================== -->
+<main id="plain">
+  <div class="plain-shell">
+
+    <section aria-labelledby="plain-title">
+      <p class="eyebrow">Abhishek Dhautre · Pune, India</p>
+      <h1 id="plain-title">Building software <em>people can use.</em></h1>
+      <p class="plain-lead">I'm Abhishek, a full-stack and mobile developer who enjoys turning ideas into practical products from interface and backend integration to databases and deployment.</p>
+      <p class="plain-meta">Open to software development opportunities</p>
+      <div class="plain-socials">
+        <a href="/Abhishek_Dhautre_Resume.pdf" download="Abhishek_Dhautre_Resume.pdf" rel="noopener">Resume</a>
+        <a href="mailto:abhidhautre@gmail.com">abhidhautre@gmail.com</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="plain-work">
+      <p class="eyebrow">01 / Selected work</p>
+      <h2 id="plain-work">Projects that solve <em>actual problems.</em></h2>
+      <div class="plain-grid">
+
+        <article class="plain-card" id="project-skillcircle">
+          <div class="ph" style="background:linear-gradient(135deg,#17102b,#7c4dff 160%)">
+            <img data-src="./img/skillcircle.png" alt="Skill Circle project screenshot" loading="lazy" onerror="this.classList.add('broken')">
+            <span>Skill Circle — screenshot pending</span>
+          </div>
+          <p class="tagline">Web platform · Best Project Award</p>
+          <h3>Skill Circle</h3>
+          <p>Skill Circle is a peer-to-peer skill-sharing platform designed to help people exchange knowledge, connect with learners, publish content, and track progress.</p>
+          <p class="stack">React · Firebase · Firestore</p>
+          <div class="links">
+            <a href="https://skill-circle-kappa.vercel.app/" target="_blank" rel="noopener noreferrer">View project ↗</a>
+            <a href="https://github.com/abhishekdhautre/Skill-Circle.git" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+
+        <article class="plain-card" id="project-chat">
+          <div class="ph" style="background:linear-gradient(135deg,#071a1f,#00e5ff 170%)">
+            <img data-src="/img/chat.png" alt="Private Coded Chat project screenshot" loading="lazy" onerror="this.classList.add('broken')">
+            <span>Private Coded Chat — screenshot pending</span>
+          </div>
+          <p class="tagline">Web application · Privacy</p>
+          <h3>Private Coded Chat</h3>
+          <p>A privacy-focused real-time messaging application built around client-side encryption, disappearing messages, and a simple two-person chat experience.</p>
+          <p class="stack">Next.js · TypeScript · Firebase · Web Crypto API</p>
+          <div class="links">
+            <a href="https://privatecodedchat.vercel.app/" target="_blank" rel="noopener noreferrer">View project ↗</a>
+            <a href="https://github.com/abhishekdhautre/Private-Coded-Chat.git" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+
+        <article class="plain-card" id="project-fixit">
+          <div class="ph" style="background:linear-gradient(135deg,#241005,#ff7a1a 170%)">
+            <img data-src="/img/fixit.png" alt="FixIt project screenshot" loading="lazy" onerror="this.classList.add('broken')">
+            <span>FixIt — screenshot pending</span>
+          </div>
+          <p class="tagline">Mobile application · DIY</p>
+          <h3>FixIt</h3>
+          <p>A React Native application designed to make household repair guidance easier to discover, understand, and follow.</p>
+          <p class="stack">React Native · Firebase · Firestore · 50+ repair guides</p>
+          <div class="links">
+            <a href="https://github.com/abhishekdhautre/Fixit.git" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+
+        <article class="plain-card" id="project-expense">
+          <div class="ph" style="background:linear-gradient(135deg,#071a10,#2bd576 170%)">
+            <img data-src="/img/expense.png" alt="Faculty Expense Tracker screenshot" loading="lazy" onerror="this.classList.add('broken')">
+            <span>Faculty Expense Tracker — screenshot pending</span>
+          </div>
+          <p class="tagline">Web application · Workflow</p>
+          <h3>Faculty Expense Tracker</h3>
+          <p>A role-based expense workflow for advance requests, settlements, and reimbursements that replaced a manual process with digital validation and sync.</p>
+          <p class="stack">React · Firebase · MySQL</p>
+          <div class="links">
+            <a href="https://github.com/abhishekdhautre/Faculty-Expense-Portal.git" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+
+        <article class="plain-card" id="project-society">
+          <div class="ph" style="background:linear-gradient(135deg,#241a05,#ffb300 170%)">
+            <img data-src="/img/society.png" alt="Society Management App screenshot" loading="lazy" onerror="this.classList.add('broken')">
+            <span>Society Management App — screenshot pending</span>
+          </div>
+          <p class="tagline">Mobile application · Production</p>
+          <h3>Society Management App</h3>
+          <p>A resident-facing application for notices, payments, QR visitor entry and digital receipts, backed by role-based access and 20+ REST APIs. Published on App Store + Google Play.</p>
+          <p class="stack">React Native · Spring Boot · PostgreSQL · MongoDB</p>
+          <div class="links">
+            <a href="https://github.com/AbhiDhautre" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <section aria-labelledby="plain-xp">
+      <p class="eyebrow">02 / Experience</p>
+      <h2 id="plain-xp">Where I've <em>worked.</em></h2>
+      <div class="plain-xp">
+        <p class="when">JUN — AUG 2026</p>
+        <h3>Software Developer Intern · Logic Works</h3>
+        <p>Built a society-management application with React Native and Spring Boot, including 20+ REST APIs, JWT role authentication, payments, PDF/Excel receipts, QR visitor entry, rate limiting, PostgreSQL, MongoDB Atlas, and production deployment.</p>
+        <p class="plain-meta">Published on App Store + Google Play</p>
+      </div>
+      <div class="plain-xp">
+        <p class="when">2025</p>
+        <h3>Full Stack Developer Intern · MIT-ADT University</h3>
+        <p>Took ownership of the Faculty Expense Tracker, converting a manual reimbursement workflow into a digital system with automated validation, role-based dashboards, and real-time Firebase synchronization.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="plain-about">
+      <p class="eyebrow">03 / About</p>
+      <h2 id="plain-about">Curious enough <em>to build it.</em></h2>
+      <p class="plain-lead">I like taking an idea from a rough problem statement to something that can actually be used.</p>
+      <p style="margin-bottom:14px">My work sits between frontend, mobile, backend integration, and product thinking. I'm comfortable working with databases, authentication, APIs, deployment, and the details that make an application reliable.</p>
+      <p style="margin-bottom:14px">I like figuring out how things actually work — why a system behaves the way it does, where the interesting decisions were made. I'll pick up a tool I don't know yet and learn it properly rather than skim it.</p>
+      <p>Outside of development: travelling and finding places I hadn't heard of, reading to reset, writing occasionally on Medium, and collecting ideas I don't have a use for yet.</p>
+      <div class="chips" aria-label="Skills">
+        <span>React.js</span><span>JavaScript (ES6+)</span><span>HTML5</span><span>CSS3</span>
+        <span>React Native</span><span>Android</span><span>iOS</span>
+        <span>REST APIs</span><span>Spring Boot</span><span>Authentication</span>
+        <span>Firebase Firestore</span><span>MySQL</span><span>MongoDB</span>
+        <span>AWS</span><span>Git</span><span>GitHub</span><span>Vercel</span>
+        <span>Java</span><span>Python</span><span>JavaScript</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="plain-contact">
+      <p class="eyebrow">04 / Contact</p>
+      <h2 id="plain-contact">Let's make <em>something.</em></h2>
+      <p class="plain-lead">Get in touch by email.</p>
+      <div class="plain-socials">
+        <a href="mailto:abhidhautre@gmail.com">abhidhautre@gmail.com</a>
+        <a href="https://github.com/AbhiDhautre" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.linkedin.com/in/abhishek-dhautre" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href="https://x.com/AbhiDhautre" target="_blank" rel="noopener noreferrer">X</a>
+        <a href="https://medium.com/@abhidhautre" target="_blank" rel="noopener noreferrer">Medium</a>
+        <a href="https://leetcode.com/u/Abhi_Dhautre/" target="_blank" rel="noopener noreferrer">LeetCode</a>
+        <a href="https://open.spotify.com/user/qhxmcwzsm8sbx8ac4r6x3oyj0?si=9f20b1b14c5f4958" target="_blank" rel="noopener noreferrer">Spotify</a>
+      </div>
+    </section>
+
+    <footer class="plain-foot">
+      <span>© 2026 Abhishek Dhautre</span>
+      <a href="#top">↑ Back to the film</a>
+    </footer>
+
+  </div>
+</main>
+
+<!-- Ask Next.js once which screenshots are available; keep gradients otherwise. -->
+<script>
+const availableScreenshots = fetch('/index.html', {method:'HEAD'})
+  .then(response => response.headers.get('X-Project-Screenshots'))
+  .then(list => new Set((list || '').split(',').map(name => `/img/${name}.png`)))
+  .catch(() => new Set());
+availableScreenshots.then(paths => {
+  for (const image of document.querySelectorAll('img[data-src]')){
+    if (paths.has(image.dataset.src)) image.src = image.dataset.src;
+  }
+});
+</script>
+
+<!-- Three.js r0.160 from unpkg (ES module importmap — no build step) -->
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+/* ###########################################################################
+   ABHISHEK DHAUTRE — CINEMATIC SINGLE-FILE PORTFOLIO
+   Sections: 01 constants · 02 utils · 03 preloader · 04 cursor · 05 scroll
+             06 slides/progress · 07 nav/skip · 08 cipher · 09 magnetic
+             10 WebGL stage (env, orb, background, sparks, screens, camera)
+             11 skills orbit · 12 main loop · 13 lifecycle
+   ########################################################################### */
+import * as THREE from 'three';
+
+/* ========================== 01 — CONSTANTS ============================== */
+const EMAIL    = 'abhidhautre@gmail.com';
+const LERP_SCROLL = 0.07;               // scroll smoothing (spec)
+const LERP_MOUSE  = 0.05;               // mouse smoothing  (spec)
+const LERP_RING   = 0.2;                // outer cursor ring (spec)
+const RING_R = 7.5, SCREEN_W = 4.0, SCREEN_H = 2.5, CAM_R = 3.2;
+const SPARK_COUNT_FULL = 450, SPARK_COUNT_MOBILE = 150;
+const DPR_FULL = 1.5, DPR_MOBILE = 1.25;
+const ORB_DETAIL_FULL = 32, ORB_DETAIL_MOBILE = 20;
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse  = matchMedia('(pointer: coarse)').matches;
+const isMobileNow = () => innerWidth < 768;
+let mobile = isMobileNow();
+
+/* Fixed scene windows over the 1200vh runway — nine scenes, i/9 boundaries. */
+const SCENES = [
+  { id:'hero',       start:0.0000, end:0.1111, accent:'#c8f169', side:'left'   },
+  { id:'skillcircle',start:0.1111, end:0.2222, accent:'#7c4dff', side:'right'  },
+  { id:'chat',       start:0.2222, end:0.3333, accent:'#00e5ff', side:'left'   },
+  { id:'fixit',      start:0.3333, end:0.4444, accent:'#ff7a1a', side:'right'  },
+  { id:'expense',    start:0.4444, end:0.5556, accent:'#2bd576', side:'left'   },
+  { id:'society',    start:0.5556, end:0.6667, accent:'#ffb300', side:'right'  },
+  { id:'experience', start:0.6667, end:0.7778, accent:'#7d9cc9', side:'left'   },
+  { id:'about',      start:0.7778, end:0.8889, accent:'#cfc6b8', side:'right'  },
+  { id:'contact',    start:0.8889, end:1.0001, accent:'#c8f169', side:'center' },
+];
+/* Background-flood palette per scene (uTint lerps between these). */
+const TINTS = [
+  '#10141f','#7c4dff','#00e5ff','#ff7a1a','#2bd576','#ffb300','#7d9cc9','#cfc6b8','#c8f169',
+].map(hexToRgb);
+
+/* Five project screens on a ring — angles/heights are fixed constants. */
+const SCREENS = [
+  { img:'/img/skillcircle.png', accent:'#7c4dff', deg: 15, y: 1.3, title:'Skill Circle' },
+  { img:'/img/chat.png',        accent:'#00e5ff', deg: 87, y:-0.9, title:'Private Coded Chat' },
+  { img:'/img/fixit.png',       accent:'#ff7a1a', deg:159, y: 1.1, title:'FixIt' },
+  { img:'/img/expense.png',     accent:'#2bd576', deg:231, y:-1.1, title:'Faculty Expense Tracker' },
+  { img:'/img/society.png',     accent:'#ffb300', deg:303, y: 0.9, title:'Society Management App' },
+];
+
+/* Orbiting skill labels (scene 07) — from the live site's skills section. */
+const SKILL_LABELS = [
+  'React','React Native','Firebase','Firestore','Java','Spring Boot',
+  'REST APIs','PostgreSQL','MySQL','MongoDB','TypeScript','JavaScript',
+];
+
+/* ============================ 02 — UTILS =============================== */
+function hexToRgb(hex){
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp  = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* Split an element's text into per-letter spans (words kept unbreakable). */
+function splitLetters(el){
+  const text = el.textContent.trim();
+  el.textContent = '';
+  let i = 0;
+  text.split(' ').forEach((word, wi, arr) => {
+    const w = document.createElement('span');
+    w.className = 'word';
+    for (const ch of word){
+      const s = document.createElement('span');
+      s.className = 'lt';
+      s.textContent = ch;
+      s.style.transitionDelay = (i * 0.035) + 's';   // 0.035s stagger (spec)
+      w.appendChild(s);
+      i++;
+    }
+    el.appendChild(w);
+    if (wi < arr.length - 1) el.appendChild(document.createTextNode(' '));
+  });
+}
+$$('[data-split]').forEach(splitLetters);
+
+/* =========================== 03 — PRELOADER ============================ */
+const preloader = $('#preloader');
+const preCount  = $('#pre-count');
+const preBar    = $('#pre-bar');
+const preName   = $('#pre-name');
+const NAME_TEXT = 'ABHISHEK DHAUTRE';
+const GLYPHS    = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&/';
+let filmStarted = false;
+
+function startFilm(){
+  if (filmStarted) return;
+  filmStarted = true;
+  document.body.classList.add('loaded');
+  preloader.classList.add('done');
+  /* release clip-path containment after the iris wipe finishes */
+  setTimeout(() => $('#stage').classList.add('open'), REDUCED ? 0 : 1250);
+  setTimeout(() => { preloader.style.display = 'none'; }, REDUCED ? 50 : 800);
+}
+
+function runPreloader(){
+  if (REDUCED){ preCount.textContent = '100'; startFilm(); return; }
+  const DURATION = 1700;
+  const t0 = performance.now();
+  let resolved = 0;
+  function step(now){
+    const p = clamp((now - t0) / DURATION, 0, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const n = Math.round(eased * 100);
+    preCount.textContent = String(n).padStart(3, '0');
+    preBar.style.transform = `scaleX(${eased})`;
+    /* name glitch-resolves left→right as the counter climbs */
+    resolved = Math.floor(eased * 1.15 * NAME_TEXT.length);
+    let out = '';
+    for (let i = 0; i < NAME_TEXT.length; i++){
+      const ch = NAME_TEXT[i];
+      if (ch === ' '){ out += ' '; continue; }
+      if (i < resolved) out += ch;
+      else out += `<span class="gl">${GLYPHS[(Math.random() * GLYPHS.length) | 0]}</span>`;
+    }
+    preName.innerHTML = out;
+    if (p < 1) requestAnimationFrame(step);
+    else { preName.textContent = NAME_TEXT; startFilm(); }
+  }
+  requestAnimationFrame(step);
+}
+preloader.addEventListener('click', startFilm);   // click to skip
+addEventListener('keydown', e => { if (e.key === 'Escape') startFilm(); });
+
+/* ============================ 04 — CURSOR ============================== */
+const curDot = $('.cur-dot'), curRing = $('.cur-ring');
+let mx = innerWidth / 2, my = innerHeight / 2;   // raw pointer
+let smx = 0, smy = 0;                            // smoothed (-1..1) for WebGL
+let rx = mx, ry = my;                             // outer ring lerped
+let cursorSeen = false;
+
+if (!coarse){
+  addEventListener('pointermove', e => {
+    mx = e.clientX; my = e.clientY;
+    if (!cursorSeen){ cursorSeen = true; document.body.classList.add('cursor-on'); }
+  }, { passive: true });
+  addEventListener('pointerleave', () => document.body.classList.remove('cursor-on'));
+  addEventListener('pointerenter', () => { if (cursorSeen) document.body.classList.add('cursor-on'); });
+  /* ring grows over interactive elements */
+  document.addEventListener('pointerover', e => {
+    document.body.classList.toggle('cur-hot', !!e.target.closest('a,button,input,[data-hover]'));
+  }, { passive: true });
+}
+
+/* ============================ 05 — SCROLL ============================== */
+const scrollSpace = $('#scroll-space');
+let maxScroll = 1, targetP = 0, smoothP = 0, velAbs = 0, lastTargetP = 0;
+
+function measure(){
+  maxScroll = Math.max(1, scrollSpace.offsetHeight - innerHeight);
+}
+function onScroll(){ targetP = clamp(scrollY / maxScroll, 0, 1); }
+addEventListener('scroll', onScroll, { passive: true });
+measure(); onScroll();
+
+/* ======================= 06 — SLIDES / PROGRESS ================== */
+const slides = $$('.slide');
+const slideWriteCache = slides.map(() => ({ opacity: null, on: null, pointer: null, visibility: null }));
+slides.forEach(s => { s.style.setProperty('--scene-accent', SCENES[+s.dataset.scene].accent); });
+
+const progressEl = $('#progress');
+SCENES.forEach((s, i) => {
+  const b = document.createElement('b');
+  b.title = `Scene ${String(i).padStart(2, '0')}`;
+  progressEl.appendChild(b);
+});
+const dashes = $$('b', progressEl);
+
+let activeScene = -1;
+
+
+function updateSlides(p){
+  let sceneNow = 0;
+  for (let i = 0; i < SCENES.length; i++) if (p >= SCENES[i].start) sceneNow = i;
+
+  if (sceneNow !== activeScene){
+    activeScene = sceneNow;
+    document.documentElement.style.setProperty('--scene-accent', SCENES[sceneNow].accent);
+
+    dashes.forEach((d, i) => {
+      d.classList.toggle('active', i === sceneNow);
+      d.classList.toggle('past', i < sceneNow);
+    });
+    $('#orbit').classList.toggle('on', sceneNow === 7);
+  }
+
+  slides.forEach((el, i) => {
+    const sc = SCENES[i];
+    const local = (p - sc.start) / (sc.end - sc.start);
+    let w;
+    if (i === 0) w = 1 - smoothstep(0.80, 0.97, local);          // hero from frame one
+    else w = Math.min(smoothstep(0.03, 0.14, local), 1 - smoothstep(0.84, 0.97, local));
+    if (i === SCENES.length - 1 && p >= 1) w = 0;                 // hand over to plain
+    const on = w > 0.35;
+    const st = slideWriteCache[i];
+    const opacity = w.toFixed(3);
+    if (st.opacity !== opacity){ el.style.opacity = opacity; st.opacity = opacity; }
+    if (st.on !== on){
+      el.classList.toggle('on', on);
+      st.on = on;
+      clearTimeout(st.timer);
+      if (on){
+        el.classList.add('entering');
+        st.timer = setTimeout(() => el.classList.remove('entering'), 1500);
+      } else {
+        el.classList.remove('entering');
+      }
+    }
+    const pointer = w > 0.5 ? 'auto' : 'none';
+    if (st.pointer !== pointer){ el.style.pointerEvents = pointer; st.pointer = pointer; }
+    const visibility = w <= 0.02 ? 'hidden' : 'visible';
+    if (st.visibility !== visibility){ el.style.visibility = visibility; st.visibility = visibility; }
+  });
+
+}
+
+/* ========================= 07 — NAV / SKIP ============================= */
+$$('.head-nav a').forEach(a => {
+  a.addEventListener('click', e => {
+    if (!document.body.classList.contains('film-ready')) return;
+    e.preventDefault();
+    const i = +a.dataset.scene;
+    scrollTo({ top: (SCENES[i].start + SCENES[i].end) * 0.5 * maxScroll, behavior: REDUCED ? 'auto' : 'smooth' });
+  });
+});
+$('.brand').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }); });
+
+const skip = $('#skip');
+skip.addEventListener('click', e => {
+  e.preventDefault();
+  const toPlain = !document.body.classList.contains('plain');
+  scrollTo({ top: toPlain ? $('#plain').offsetTop : 0, behavior: REDUCED ? 'auto' : 'smooth' });
+});
+function updateSkip(){
+  const plain = scrollY >= scrollSpace.offsetHeight - 4;
+  if (plain !== document.body.classList.contains('plain')){
+    document.body.classList.toggle('plain', plain);
+    skip.textContent = plain ? '↑ Back to the film' : 'Skip intro → plain version';
+  }
+}
+
+/* =========================== 08 — CIPHER =============================== */
+/* A memory-only key and fresh IV for each input; nothing is transmitted. */
+const cIn = $('#cipher-input'), cOut = $('#cipher-out');
+let cipherRAF = 0, inputVersion = 0, keyPromise;
+cIn.addEventListener('input', async () => {
+  const version = ++inputVersion;
+  const src = cIn.value;
+  cancelAnimationFrame(cipherRAF);
+  if (!src){ cOut.textContent = '—'; return; }
+  let hex;
+  try {
+    keyPromise ??= crypto.subtle.generateKey({name:'AES-GCM', length:256}, false, ['encrypt']);
+    const key = await keyPromise;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const encrypted = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(src));
+    hex = Array.from(new Uint8Array(encrypted), byte => byte.toString(16).padStart(2,'0')).join('');
+  } catch {
+    if (version === inputVersion) cOut.textContent = 'Web Crypto unavailable. Open over HTTPS or localhost.';
+    return;
+  }
+  if (version !== inputVersion) return;
+  if (REDUCED){ cOut.textContent = hex; return; }
+  const t0 = performance.now(), settle = 420;
+  (function anim(now){
+    const p = clamp((now - t0) / settle, 0, 1);
+    const settled = Math.floor(hex.length * p);
+    let out = hex.slice(0, settled);
+    for (let i = settled; i < hex.length; i++) out += '0123456789abcdef'[(Math.random() * 16) | 0];
+    cOut.textContent = src ? out : '—';
+    if (p < 1) cipherRAF = requestAnimationFrame(anim);
+  })(performance.now());
+});
+
+/* ========================== 09 — MAGNETIC ============================== */
+const mailbtn = $('#mailbtn');
+if (!coarse && !REDUCED){
+  let bx = 0, by = 0, tx = 0, ty = 0, hovering = false;
+  addEventListener('pointermove', e => {
+    const r = mailbtn.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const dx = e.clientX - cx, dy = e.clientY - cy;
+    const near = Math.abs(dx) < r.width / 2 + 70 && Math.abs(dy) < r.height / 2 + 50;
+    hovering = near && r.top < innerHeight && r.bottom > 0;
+    if (hovering){ tx = clamp(dx * 0.28, -16, 16); ty = clamp(dy * 0.28, -12, 12); }
+    else { tx = 0; ty = 0; }
+  }, { passive: true });
+  (function magLoop(){
+    bx = lerp(bx, tx, 0.12); by = lerp(by, ty, 0.12);
+    mailbtn.style.transform = `translate(${bx.toFixed(2)}px,${by.toFixed(2)}px)`;
+    requestAnimationFrame(magLoop);
+  })();
+}
+
+/* ====================== 10 — WebGL STAGE =============================== */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
+const dprCap = () => Math.min(devicePixelRatio, mobile ? DPR_MOBILE : DPR_FULL);
+let qualityRatio = dprCap();
+let qualityAt = -Infinity, fastSince = 0;
+const frameSamples = [];
+function applyQuality(){
+  renderer.setPixelRatio(qualityRatio);
+  renderer.setSize(innerWidth, innerHeight);
+}
+renderer.setPixelRatio(qualityRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 2.2;                 // spec
+renderer.shadowMap.enabled = false;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+scene.fog = new THREE.FogExp2(0x000000, 0.01);      // spec
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 140);
+camera.position.set(-2.2, 1.1, 9.5);
+scene.add(camera);                                   // required: bg plane is a camera child
+
+/* ---- lighting (exact spec values) ---- */
+scene.add(new THREE.AmbientLight(0xffffff, 0.1));
+const key = new THREE.SpotLight(0xffffff, 18, 0, 0.55, 0.45, 1.4);
+key.position.set(4, 6, 3);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xe3f2ff, 10); // cool rim (spec)
+rim.position.set(-5, 3, -4);
+scene.add(rim);
+const fill = new THREE.DirectionalLight(0xffd9b3, 1.4); // faint warm fill, below-front
+fill.position.set(0.5, -3, 5);
+scene.add(fill);
+
+/* ---- generated gradient environment map (chrome needs reflections) ---- */
+function buildEnv(){
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, 512);
+  sky.addColorStop(0, '#1b2440'); sky.addColorStop(0.45, '#0b0d13');
+  sky.addColorStop(0.62, '#050506'); sky.addColorStop(1, '#020203');
+  g.fillStyle = sky; g.fillRect(0, 0, 1024, 512);
+  const warm = g.createRadialGradient(240, 330, 20, 240, 330, 460); // warm band
+  warm.addColorStop(0, 'rgba(120,84,50,0.55)'); warm.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = warm; g.fillRect(0, 0, 1024, 512);
+  const keyLight = g.createRadialGradient(760, 120, 8, 760, 120, 260); // specular ping
+  keyLight.addColorStop(0, 'rgba(255,255,255,0.95)'); keyLight.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = keyLight; g.fillRect(0, 0, 1024, 512);
+  const cool = g.createRadialGradient(120, 90, 10, 120, 90, 300);
+  cool.addColorStop(0, 'rgba(150,190,255,0.5)'); cool.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = cool; g.fillRect(0, 0, 1024, 512);
+  // Long studio lights give polished metal a clean reflection as it turns.
+  for (const [x,y,w,h,color] of [
+    [84,140,180,10,'#ffffff'], [542,70,16,208,'#e3f2ff'], [748,242,210,12,'#f0f7ff']
+  ]){
+    g.shadowBlur = 7;
+    g.shadowColor = g.fillStyle = color;
+    g.fillRect(x,y,w,h);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(tex).texture;
+  pmrem.dispose(); tex.dispose();
+  return env;
+}
+scene.environment = buildEnv();
+
+/* ---- simplex noise (Ashima/WebGL-noise, prefix-guarded) ---------------
+   Used to displace the orb's vertices in the vertex shader. */
+const SNOISE = /* glsl */`
+vec3 cineMod289(vec3 x){ return x - floor(x * (1.0/289.0)) * 289.0; }
+vec4 cineMod289(vec4 x){ return x - floor(x * (1.0/289.0)) * 289.0; }
+vec4 cinePermute(vec4 x){ return cineMod289(((x*34.0)+1.0)*x); }
+vec4 cineTaylor(vec4 r){ return 1.79284291400159 - 0.85373472095314 * r; }
+float cineSnoise(vec3 v){
+  const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i  = floor(v + dot(v, C.yyy));
+  vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz);
+  vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy);
+  vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx;
+  vec3 x2 = x0 - i2 + C.yyy;
+  vec3 x3 = x0 - D.yyy;
+  i = cineMod289(i);
+  vec4 p = cinePermute(cinePermute(cinePermute(
+            i.z + vec4(0.0, i1.z, i2.z, 1.0))
+          + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+          + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 0.142857142857;
+  vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z);
+  vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ * ns.x + ns.yyyy;
+  vec4 y = y_ * ns.x + ns.yyyy;
+  vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy);
+  vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0) * 2.0 + 1.0;
+  vec4 s1 = floor(b1) * 2.0 + 1.0;
+  vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x);
+  vec3 p1 = vec3(a0.zw, h.y);
+  vec3 p2 = vec3(a1.xy, h.z);
+  vec3 p3 = vec3(a1.zw, h.w);
+  vec4 norm = cineTaylor(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+  m = m * m;
+  return 42.0 * dot(m * m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+}`;
+
+/* ---- CENTERPIECE: morphing liquid-chrome orb -------------------------- */
+const orbUniforms = {
+  uTime: { value: 0 },
+  uAmp:  { value: REDUCED ? 0 : 0.05 },
+  uFreq: { value: 1.15 },
+};
+const orbGeo = new THREE.IcosahedronGeometry(1.6, mobile ? ORB_DETAIL_MOBILE : ORB_DETAIL_FULL);
+const orbMat = new THREE.MeshPhysicalMaterial({
+  color: 0xdfe4ea, metalness: 0.95, roughness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.12,
+  envMapIntensity: 1.6,
+});
+orbMat.onBeforeCompile = shader => {
+  shader.uniforms.uTime = orbUniforms.uTime;
+  shader.uniforms.uAmp  = orbUniforms.uAmp;
+  shader.uniforms.uFreq = orbUniforms.uFreq;
+  shader.vertexShader = `
+    uniform float uTime; uniform float uAmp; uniform float uFreq;
+    ${SNOISE}
+    float cineDisp(vec3 d){
+      float n1 = cineSnoise(d * uFreq + vec3(0.0, uTime * 0.35, uTime * 0.22));
+      float n2 = cineSnoise(d * uFreq * 2.3 - vec3(uTime * 0.18));
+      return (n1 * 0.75 + n2 * 0.25) * uAmp;
+    }
+  ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
+    vec3 dN = normalize(position);
+    vec3 tN = normalize(cross(dN, abs(dN.y) < 0.99 ? vec3(0.,1.,0.) : vec3(1.,0.,0.)));
+    vec3 bN = cross(dN,tN);
+    const float eN = 0.02, R = 1.6;
+    vec3 d1 = normalize(dN+tN*eN), d2 = normalize(dN+bN*eN);
+    vec3 p0 = dN*(R+cineDisp(dN)), p1 = d1*(R+cineDisp(d1)), p2 = d2*(R+cineDisp(d2));
+    vec3 objectNormal = normalize(cross(p1-p0,p2-p0));
+    #ifdef USE_TANGENT
+      vec3 objectTangent = vec3(tangent.xyz);
+    #endif
+  `).replace('#include <begin_vertex>', `
+    #include <begin_vertex>
+    transformed += normalize(position) * cineDisp(normalize(position));
+  `);
+};
+const orb = new THREE.Mesh(orbGeo, orbMat);
+const orbGroup = new THREE.Group();
+orbGroup.add(orb);
+scene.add(orbGroup);
+
+/* ---- BACKGROUND: liquid-wave shader on a camera-child plane ----------- */
+const bgUniforms = {
+  uTime:    { value: 0 },
+  uMouse:   { value: new THREE.Vector2(0, 0) },
+  uScroll:  { value: 0 },
+  uTint:    { value: new THREE.Vector3(...TINTS[0]) },
+  uQuality: { value: mobile ? 0 : 1 },
+};
+const bgMat = new THREE.ShaderMaterial({
+  uniforms: bgUniforms,
+  depthWrite: false,
+  depthTest: false,
+  vertexShader: /* glsl */`
+    varying vec2 vUv;
+    void main(){ vUv = uv; gl_Position = vec4(uv * 2.0 - 1.0, 0.999, 1.0); }
+  `,
+  fragmentShader: /* glsl */`
+    precision highp float;
+    varying vec2 vUv;
+    uniform float uTime, uScroll, uQuality;
+    uniform vec2 uMouse;
+    uniform vec3 uTint;
+    void main(){
+      float t = uTime * 0.16;
+      vec2 p = vUv * vec2(3.2, 2.1);
+      /* layered sine waves with warp (fewer layers on mobile) */
+      float w1 = sin(p.y * 3.1 + t * 1.3 + uMouse.x * 0.7);
+      float w2 = sin(p.x * 2.3 - t * 1.1 + uMouse.y * 0.6);
+      vec2 q = p + 0.35 * vec2(w1, w2);
+      q += 0.14 * vec2(sin(p.y * 7.0 - t * 2.0), cos(p.x * 6.0 + t * 1.7));
+      float waves = sin(q.y * 4.0 + t * 2.0 + uScroll * 6.28) * 0.55
+                  + sin(q.x * 3.0 - t * 1.4) * 0.35
+                  + sin((q.x + q.y) * 5.0 + t) * 0.25;
+      if (uQuality > 0.5){
+        waves += sin(q.x * 9.0 + q.y * 8.0 - t * 3.0) * 0.16;
+      }
+      waves /= (uQuality > 0.5) ? 1.31 : 1.15;
+      float crest = smoothstep(0.72, 0.98, waves);          /* crisp specular crest */
+      vec3 col = uTint * (0.045 + 0.11 * (waves * 0.5 + 0.5));
+      col += uTint * 0.16 * pow(max(waves, 0.0), 3.0);
+      col += vec3(1.0) * crest * 0.14;
+      float d = length(vUv - 0.5) * 1.55;
+      col *= smoothstep(1.3, 0.3, d);                        /* vignette */
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+});
+const bgGeo = new THREE.PlaneGeometry(1, 1);
+const bgPlane = new THREE.Mesh(bgGeo, bgMat);
+bgPlane.position.set(0, 0, -30);
+bgPlane.frustumCulled = false;
+bgPlane.renderOrder = -1;
+camera.add(bgPlane);
+
+function sizeBgPlane(){
+  const dist = 30;
+  const h = 2 * dist * Math.tan(THREE.MathUtils.degToRad(25)) * 1.05;
+  const w = h * camera.aspect * 1.7; // cover the off-centre editorial framing
+  bgPlane.geometry.dispose();                 /* dispose on resize (spec) */
+  bgPlane.geometry = new THREE.PlaneGeometry(w, h);
+}
+sizeBgPlane();
+
+/* ---- SPARKS: additive drifting particles (60% warm / 40% icy) --------- */
+function sparkTexture(){
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const rad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  rad.addColorStop(0, 'rgba(255,255,255,1)');
+  rad.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+  rad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rad; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+let sparks = null, sparkData = null;
+function buildSparks(){
+  if (REDUCED) return;                                // reduced motion: none (spec)
+  if (sparks){
+    scene.remove(sparks);
+    sparks.geometry.dispose();
+    sparks.material.map.dispose();
+    sparks.material.dispose();
+  }
+  const count = mobile ? SPARK_COUNT_MOBILE : SPARK_COUNT_FULL;
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  sparkData = [];
+  const warm = new THREE.Color(0xff9a4d), ice = new THREE.Color(0x9fd8ff);
+  for (let i = 0; i < count; i++){
+    const a = Math.random() * Math.PI * 2;
+    const r = 2 + Math.random() * 13;
+    pos[i * 3]     = Math.cos(a) * r;
+    pos[i * 3 + 1] = -4 + Math.random() * 13;
+    pos[i * 3 + 2] = Math.sin(a) * r;
+    const c = Math.random() < 0.6 ? warm : ice;        // 60/40 (spec)
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    sparkData.push({ phase: Math.random() * Math.PI * 2, speed: 0.25 + Math.random() * 0.5, sway: 0.15 + Math.random() * 0.4 });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.09, map: sparkTexture(), vertexColors: true, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9, fog: false,
+  });
+  sparks = new THREE.Points(geo, mat);
+  sparks.frustumCulled = false;
+  scene.add(sparks);
+}
+buildSparks();
+
+function updateSparks(dt, t){
+  if (!sparks || REDUCED) return;
+  const arr = sparks.geometry.attributes.position.array;
+  const boost = 1 + velAbs * 90;                       // scroll velocity → acceleration
+  for (let i = 0; i < sparkData.length; i++){
+    const d = sparkData[i], k = i * 3;
+    arr[k + 1] += d.speed * dt * boost;
+    arr[k]     += Math.sin(t * 1.1 + d.phase) * d.sway * dt;
+    arr[k + 2] += Math.cos(t * 0.9 + d.phase) * d.sway * dt;
+    /* turbulence under fast scroll */
+    arr[k]     += Math.sin(t * 6.0 + d.phase * 3.0) * velAbs * 1.6 * dt;
+    arr[k + 2] += Math.cos(t * 5.0 + d.phase * 2.0) * velAbs * 1.6 * dt;
+    if (arr[k + 1] > 9.5){ arr[k + 1] = -4.5; }
+  }
+  sparks.geometry.attributes.position.needsUpdate = true;
+}
+
+/* ---- PROJECT SCREENS: rounded, emissive-edged floating planes --------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function screenTexture(def){
+  const W = 1024, H = 640, R = 44;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  roundRect(g, 2, 2, W - 4, H - 4, R);
+  g.clip();
+  /* placeholder gradient first (image draws over it when it loads) */
+  const grad = g.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#0a0a0d');
+  grad.addColorStop(1, def.accent + 'cc');
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,.92)';
+  g.font = '600 54px Outfit, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(def.title, W / 2, H / 2 - 14);
+  g.font = '400 22px "JetBrains Mono", monospace';
+  g.fillStyle = 'rgba(255,255,255,.6)';
+  g.fillText('SCREENSHOT PENDING · /img/' + def.img.split('/').pop(), W / 2, H / 2 + 44);
+  const img = new Image();
+  img.onload = () => {
+    g.drawImage(img, 0, 0, W, H);
+    g.stroke();
+    tex.needsUpdate = true;
+  };
+  availableScreenshots.then(paths => { if (paths.has(def.img)) img.src = def.img; });
+  /* thin emissive edge (baked into the texture) */
+  g.strokeStyle = def.accent;
+  g.lineWidth = 5;
+  g.shadowColor = def.accent; g.shadowBlur = 26;
+  roundRect(g, 4, 4, W - 8, H - 8, R);
+  g.stroke();
+  g.shadowBlur = 0;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+const screenMeshes = [];
+SCREENS.forEach((def, i) => {
+  const a = THREE.MathUtils.degToRad(def.deg);
+  const tex = screenTexture(def);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, fog: false, toneMapped: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), mat);
+  const x = Math.cos(a) * RING_R, z = Math.sin(a) * RING_R;
+  mesh.position.set(x, def.y, z);
+  mesh.lookAt(0, def.y, 0);                             // faces the ring centre
+  mesh.userData = { baseY: def.y, phase: i * 1.7, opacity: 0 };
+  scene.add(mesh);
+
+  /* soft reflection: flipped ghost under each screen */
+  const reflMat = mat.clone();
+  reflMat.opacity = 0.05;
+  const refl = new THREE.Mesh(mesh.geometry, reflMat);
+  refl.scale.y = -1;
+  refl.position.set(x, def.y - SCREEN_H * 1.04, z);
+  refl.rotation.copy(mesh.rotation);
+  scene.add(refl);
+  mesh.userData.refl = refl;
+  screenMeshes.push(mesh);
+});
+
+/* ---- CAMERA PATH: CatmullRom through 10 waypoints (9 scene segments) -- */
+function screenStop(i){
+  const def = SCREENS[i];
+  const a = THREE.MathUtils.degToRad(def.deg);
+  const dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+  const tan = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+  return dir.multiplyScalar(CAM_R)
+    .addScaledVector(tan, 0.55)                          // slightly off-axis (spec)
+    .add(new THREE.Vector3(0, def.y * 0.3 + 0.35, 0));
+}
+const WAYPOINTS = [
+  new THREE.Vector3(-2.2, 1.1, 9.5),   // 00 hero — wide
+  new THREE.Vector3(0.6, 0.5, 4.2),      // move in on the chrome before the first screen
+  screenStop(0),                          // 01 Skill Circle
+  screenStop(1),                          // 02 Private Coded Chat
+  screenStop(2),                          // 03 FixIt
+  screenStop(3),                          // 04 Expense Tracker
+  screenStop(4),                          // 05 Society App
+  new THREE.Vector3(-5.2, 2.0, 6.4),     // 06 experience — orb left
+  new THREE.Vector3(4.8, -0.6, 6.8),     // 07 about — low right
+  new THREE.Vector3(0, 0.4, 7.6),        // 08 contact — centred
+  new THREE.Vector3(0.6, 3.2, 16.5),     // finale — pull-back
+];
+const LOOKS = [
+  new THREE.Vector3(-2.6, 0.4, 0),       // orb pushed to frame right
+  ...SCREENS.map((s, i) => {
+    const a = THREE.MathUtils.degToRad(s.deg);
+    return new THREE.Vector3(Math.cos(a) * RING_R, s.y, Math.sin(a) * RING_R);
+  }),
+  new THREE.Vector3(0, 0.2, 0),
+  new THREE.Vector3(0, 0, 0),
+  new THREE.Vector3(0, 0.3, 0),
+  new THREE.Vector3(0, 0.5, 0),
+];
+const camPath = new THREE.CatmullRomCurve3(WAYPOINTS, false, 'centripetal', 0.5);
+const lookSm = LOOKS[0].clone();
+const camPos = new THREE.Vector3();
+const lookA = new THREE.Vector3(), lookB = new THREE.Vector3();
+const orbNDC = new THREE.Vector3();
+const screenCenter = new THREE.Vector3(), facing = new THREE.Vector3(), toCamera = new THREE.Vector3();
+const screenCorner = new THREE.Vector3(), orbLimb = new THREE.Vector3();
+
+// Check all four corners in projected space so a wide card cannot clip the orb.
+function clearOfHeroOrb(mesh, radius){
+  const corners = mesh.geometry.attributes.position;
+  let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+  for (let i = 0; i < corners.count; i++){
+    screenCorner.fromBufferAttribute(corners,i).applyMatrix4(mesh.matrixWorld).project(camera);
+    if (screenCorner.z < -1 || screenCorner.z > 1) return false;
+    left = Math.min(left,screenCorner.x); right = Math.max(right,screenCorner.x);
+    bottom = Math.min(bottom,screenCorner.y); top = Math.max(top,screenCorner.y);
+  }
+  if (mobile ? bottom < 0.16 : left < 0.02) return false;
+  if (left < -1 || right > 1 || bottom < -1 || top > 1) return false;
+  const dx = (clamp(orbNDC.x,left,right)-orbNDC.x) * camera.aspect;
+  return Math.hypot(dx,clamp(orbNDC.y,bottom,top)-orbNDC.y) > radius;
+}
+
+const framing = [-0.23,0.5,-0.5,0.5,-0.5,0.5,-0.66,0.55,0,0];
+function updateCamera(p){
+  const seg = Math.min(8, Math.floor(p * 9));
+  const f = clamp(p * 9 - seg, 0, 1);
+  const travel = REDUCED ? 0 : smoothstep(0.82, 1, f);
+  const pathStep = seg === 0 ? travel * 2 : seg + 1 + travel;
+  camPath.getPoint(pathStep / (WAYPOINTS.length - 1), camPos);
+  if (!REDUCED){ camPos.x += smx * 0.18; camPos.y += smy * 0.12; }
+  // At most 0.12 follow; the scroll path itself is already smoothed.
+  camera.position.lerp(camPos, REDUCED ? 1 : 0.12);
+  const isProject = i => i >= 1 && i <= 5 ? 1 : 0;
+  const weight = lerp(isProject(seg), isProject(seg+1), travel);
+  const halfHeight = (RING_R - CAM_R) * Math.tan(THREE.MathUtils.degToRad(25));
+  // Leave room for the progress ticks as well as the text column.
+  const screenWidth = mobile ? 0.80 : Math.min(0.42,0.5 - 152/innerWidth);
+  const screenZoom = Math.min(1, halfHeight * camera.aspect * screenWidth / (SCREEN_W/2),
+    halfHeight * (mobile ? 0.20 : 0.68) / (SCREEN_H/2));
+  camera.zoom = lerp(mobile ? 0.52 : 1, screenZoom, weight);
+  camera.updateProjectionMatrix();
+  // Shift the optical centre into the column opposite the text.
+  camera.projectionMatrix.elements[8] = mobile ? 0 : lerp(framing[seg], framing[seg+1], travel);
+  if (mobile) camera.projectionMatrix.elements[9] = -0.43;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  lookA.copy(LOOKS[seg]);
+  if (mobile && seg === 0) lookA.x = 0;
+  lookB.copy(LOOKS[Math.min(9, seg + 1)]);
+  lookA.lerp(lookB, seg === 0 ? smoothstep(0.5, 1, travel) : travel);
+  lookSm.lerp(lookA, REDUCED ? 1 : 0.2);
+  camera.lookAt(lookSm);
+  camera.updateMatrixWorld();
+}
+
+/* ========================= 11 — SKILLS ORBIT =========================== */
+const orbitEl = $('#orbit');
+const orbitSpans = SKILL_LABELS.map((label, i) => {
+  const s = document.createElement('span');
+  s.textContent = label;
+  orbitEl.appendChild(s);
+  return { el: s, angle: (i / SKILL_LABELS.length) * Math.PI * 2 };
+});
+function updateOrbit(t, visible){
+  if (!visible) return;
+  const cx = (orbNDC.x + 1) * innerWidth/2, cy = (1-orbNDC.y) * innerHeight/2;
+  const radius = Math.abs(orbLimb.y-orbNDC.y) * innerHeight/2;
+  const placed = [];
+  orbitSpans.forEach(o => {
+    const a = o.angle + t * 0.12;
+    const x = cx + Math.cos(a)*(radius + (mobile ? 56 : 76));
+    const y = cy + Math.sin(a)*(radius + 24);
+    const half = o.el.offsetWidth/2 + 5;
+    const clear = x-half > 4 && x+half < innerWidth*(mobile ? 1 : 0.5) &&
+      y > 114 && y < (mobile ? innerHeight*0.43-12 : innerHeight-12) &&
+      !placed.some(p => Math.abs(p.y-y)<19 && Math.abs(p.x-x)<p.half+half);
+    o.el.style.opacity = clear ? '1' : '0';
+    if (clear){
+      placed.push({x,y,half});
+      o.el.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`;
+    }
+  });
+}
+
+/* ========================= 12 — MAIN LOOP ============================= */
+const tintCur = new THREE.Vector3(...TINTS[0]);
+const tintTgt = new THREE.Vector3(...TINTS[0]);
+let last = performance.now(), elapsed = 0, raf = 0, hidden = false;
+
+function frame(now){
+  raf = requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (hidden) return;                                    // paused when tab hidden (spec)
+  if (!REDUCED) elapsed += dt;
+
+  /* adaptive resolution: rolling 60-frame average, change at most every 2s */
+  frameSamples.push(dt * 1000);
+  if (frameSamples.length > 60) frameSamples.shift();
+  if (frameSamples.length === 60 && now - qualityAt > 2000){
+    const avgMs = frameSamples.reduce((a, b) => a + b, 0) / 60;
+    if (avgMs > 22 && qualityRatio > 1){
+      qualityRatio = Math.max(1, qualityRatio - 0.25);
+      applyQuality();
+      qualityAt = now; fastSince = 0; frameSamples.length = 0;
+    } else if (avgMs < 13){
+      if (!fastSince) fastSince = now;
+      else if (now - fastSince > 3000 && qualityRatio < dprCap() - 0.01){
+        qualityRatio = Math.min(dprCap(), qualityRatio + 0.25);
+        applyQuality();
+        qualityAt = now; fastSince = 0; frameSamples.length = 0;
+      }
+    } else fastSince = 0;
+  }
+
+  /* smoothing */
+  const k = REDUCED ? 1 : 1 - (1 - LERP_SCROLL) ** (dt * 60);
+  smoothP += (targetP - smoothP) * k;
+  const rawVel = Math.abs(targetP - lastTargetP);
+  lastTargetP = targetP;
+  velAbs += (rawVel - velAbs) * 0.08;
+  smx += ((mx / innerWidth) * 2 - 1 - smx) * LERP_MOUSE;
+  smy += (-(my / innerHeight) * 2 + 1 - smy) * LERP_MOUSE;
+
+  /* cursor: dot snaps, outer ring lerps (spec) */
+  if (!coarse){
+    curDot.style.transform = `translate(${mx}px,${my}px)`;
+    rx = lerp(rx, mx, LERP_RING); ry = lerp(ry, my, LERP_RING);
+    curRing.style.transform = `translate(${rx}px,${ry}px)`;
+  }
+
+  updateSlides(smoothP);
+  updateSkip();
+  if (scrollY >= scrollSpace.offsetHeight) return;
+
+  /* ---- WebGL updates ---- */
+  const sceneIdx = activeScene < 0 ? 0 : activeScene;
+  updateCamera(smoothP);
+  orbGroup.visible = sceneIdx !== 8 && !(mobile && sceneIdx === 6);
+  orbNDC.set(0,0,0).project(camera);
+  orbLimb.setFromMatrixColumn(camera.matrixWorld,1).multiplyScalar(1.6).project(camera);
+  const heroClearance = Math.abs(orbLimb.y-orbNDC.y)*1.2;
+  if (!REDUCED) orbUniforms.uTime.value = elapsed;
+  bgUniforms.uTime.value = elapsed;
+  bgUniforms.uScroll.value = smoothP;
+  if (!REDUCED) bgUniforms.uMouse.value.set(smx, smy);
+
+  /* tint migrates per scene */
+  tintTgt.set(...TINTS[sceneIdx]);
+  tintCur.lerp(tintTgt, REDUCED ? 1 : 0.03);
+  bgUniforms.uTint.value.copy(tintCur);
+
+  /* orb: tilt toward pointer, amplitude rises near cursor + on fast scroll */
+  if (!REDUCED){
+    orbGroup.rotation.y += ((smx * 0.45) - orbGroup.rotation.y) * 0.06;
+    orbGroup.rotation.x += ((-smy * 0.3) - orbGroup.rotation.x) * 0.06;
+  }
+  if (!REDUCED){
+    const dNDC = Math.hypot(orbNDC.x - smx, orbNDC.y - smy);
+    const near = 1 - clamp(dNDC / 0.7, 0, 1);
+    orbUniforms.uAmp.value = 0.05 + near * 0.04 + Math.min(0.08, velAbs * 55);
+  }
+
+  /* screens: bob + tilt toward cursor, active screen bright */
+  screenMeshes.forEach((m, i) => {
+    const u = m.userData;
+    const bob = REDUCED ? 0 : Math.sin(elapsed * 0.6 + u.phase) * 0.16;
+    m.position.y = u.baseY + bob;
+    m.lookAt(0, u.baseY, 0);
+    if (!REDUCED && !coarse){
+      m.rotateY(smx * 0.10);
+      m.rotateX(-smy * 0.06);
+    }
+    m.updateMatrixWorld();
+    let target = 0;
+    if (sceneIdx === 0){
+      screenCenter.copy(m.position).project(camera);
+      const distance = Math.hypot((screenCenter.x-orbNDC.x)*camera.aspect,screenCenter.y-orbNDC.y);
+      if (distance > heroClearance && clearOfHeroOrb(m,heroClearance)) target = 0.30;
+    } else if (sceneIdx <= 5){
+      target = i === sceneIdx-1 ? 1 : 0.12;
+    }
+    facing.set(0,0,1).applyQuaternion(m.quaternion);
+    toCamera.subVectors(camera.position,m.position).normalize();
+    u.opacity += (target - u.opacity) * 0.06;
+    m.material.opacity = u.opacity * smoothstep(0.15,0.5,facing.dot(toCamera));
+    const r = u.refl;
+    m.visible = r.visible = m.material.opacity >= 0.02;
+    r.position.y = m.position.y - SCREEN_H * 1.04;
+    r.rotation.copy(m.rotation);
+    r.scale.y = -1;
+    r.material.opacity = m.material.opacity * 0.05;
+  });
+
+  updateSparks(dt, elapsed);
+  updateOrbit(elapsed, sceneIdx === 7);
+
+  renderer.render(scene, camera);
+}
+
+/* ========================= 13 — LIFECYCLE ============================= */
+function onResize(){
+  measure(); onScroll();
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  qualityRatio = Math.min(devicePixelRatio, isMobileNow() ? DPR_MOBILE : DPR_FULL);
+  renderer.setPixelRatio(qualityRatio);
+  renderer.setSize(innerWidth, innerHeight);
+  frameSamples.length = 0; fastSince = 0;
+  sizeBgPlane();                                        /* old geometry disposed above */
+  const nowMobile = isMobileNow();
+  if (nowMobile !== mobile){                             /* rebuild sparks on breakpoint */
+    mobile = nowMobile;
+    bgUniforms.uQuality.value = mobile ? 0 : 1;
+    buildSparks();
+  }
+}
+addEventListener('resize', onResize);
+
+/* pause rendering while the tab is hidden (spec) */
+document.addEventListener('visibilitychange', () => {
+  hidden = document.hidden;
+  if (!hidden) last = performance.now();
+});
+
+/* history scroll restoration can jump back mid-film */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+scrollTo(0, 0);
+
+/* go */
+document.body.classList.add('film-ready');
+measure(); onScroll();
+runPreloader();
+raf = requestAnimationFrame(frame);
+</script>
+</body>
+</html>
