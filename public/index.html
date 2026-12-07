@@ -918,9 +918,41 @@ body:not(.film-ready) a{cursor:auto}
 })();
 </script>
 
-<!-- Three.js r0.160 from unpkg (ES module importmap — no build step) -->
+<!-- Three.js r0.160 self-hosted in /vendor/ (no CDN) -->
+<script>
+/*__film-err: classic-script error reporter, registered BEFORE the module
+  so import/WebGL failures that abort the module before its startup try{} block
+  still show a visible note in the plain fallback instead of failing silently.*/
+(function(){
+  var shown = false;
+  function show(msg){
+    if (shown) return;
+    shown = true;
+    console.error('__film-err:', msg);
+    if (document.body.classList.contains('film-ready')) return;
+    if (document.getElementById('__film-err')) return;
+    var n = document.createElement('div');
+    n.id = '__film-err';
+    n.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.88);color:#ffd9b3;padding:8px 16px;border-radius:6px;font-family:monospace;font-size:12px;line-height:1.5;z-index:9999;cursor:pointer';
+    n.textContent = '3D view unavailable on this device';
+    n.title = 'Dismiss';
+    n.onclick = function(){ this.remove(); };
+    document.body.appendChild(n);
+  }
+  window.addEventListener('error', function(e){
+    if (e.target && e.target.tagName === 'IMG') return;
+    show(e.message || 'script/resource error');
+  }, true);
+  window.addEventListener('unhandledrejection', function(e){
+    show(e.reason && e.reason.message || 'promise rejection');
+  });
+  setTimeout(function(){
+    if (!document.body.classList.contains('film-ready')) show('film did not start within 10s');
+  }, 10000);
+})();
+</script>
 <script type="importmap">
-{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+{ "imports": { "three": "/vendor/three.module.min.js" } }
 </script>
 
 <script type="module">
@@ -1049,13 +1081,15 @@ function showWebglError(){
   if (webglErrorShown) return;
   webglErrorShown = true;
   const note = document.createElement('div');
+  note.id = '__film-err';
   note.style = `
     position:fixed;top:20px;left:50%;transform:translateX(-50%);
     background:rgba(0,0,0,.88);color:#ffd9b3;padding:12px 24px;border-radius:6px;
     font-family:var(--mono);font-size:12px;line-height:1.5;
-    z-index:9999;pointer-events:auto;
+    z-index:9999;pointer-events:auto;cursor:pointer;
   `;
-  note.textContent = 'WebGL not available — showing plain version';
+  note.textContent = '3D view unavailable on this device';
+  note.onclick = () => note.remove();
   document.body.appendChild(note);
   setTimeout(() => note.remove(), 5000);
 }
@@ -2079,7 +2113,7 @@ function updateOrbit(t, visible){
 const tintCur = new THREE.Vector3(...TINTS[0]);
 const tintTgt = new THREE.Vector3(...TINTS[0]);
 let last = performance.now(), elapsed = 0, raf = 0, hidden = false;
-let slowSince = 0, debugAt = 0;
+let slowSince = 0, debugAt = 0, onceError = false;
 
 function updateDebug(now, avgMs, sceneIdx){
   if (!DEBUG || now - debugAt < 250) return;
@@ -2289,6 +2323,7 @@ function frame(now){
   if (!onceError){ onceError = true; console.error('frame error:', e); }
   try{ renderer.render(scene, camera); }catch(_){}
 }
+}
 
 /* ========================= 13 - LIFECYCLE ============================= */
 let resizeTimer = 0, viewW = innerWidth, viewH = innerHeight;
@@ -2347,21 +2382,7 @@ try{
 catch(e){
   if (!onceError){ onceError = true; console.error('startup error:', e); }
   document.body.classList.remove('film-ready');
-  /* Show one-line error note in fallback */
-  const note = document.body.querySelector('#__webgl-error-note');
-  if (!note){
-    const n = document.createElement('div');
-    n.id = '__webgl-error-note';
-    n.style = `
-      position:fixed;top:20px;left:50%;transform:translateX(-50%);
-      background:rgba(0,0,0,.88);color:#ffd9b3;padding:8px 16px;border-radius:6px;
-      font-family:var(--mono);font-size:12px;line-height:1.5;
-      z-index:9999;pointer-events:auto;
-    `;
-    n.textContent = '3D view unavailable on this device';
-    n.onclick = () => n.remove();
-    document.body.appendChild(n);
-  }
+  showWebglError();
 }
 // Portrait preload: starts loading portrait.jpg early so it doesn't pop in at Contact
 (()=>{

@@ -12,10 +12,19 @@ const nextConfig: NextConfig = {
     const screenshots = projects.filter(name =>
       existsSync(join(process.cwd(), "public", "img", `${name}.png`))
     );
-    return [{
-      source: "/index.html",
-      headers: [{ key: "X-Project-Screenshots", value: screenshots.join(",") || "none" }],
-    }];
+    return [
+      {
+        source: "/index.html",
+        headers: [
+          { key: "X-Project-Screenshots", value: screenshots.join(",") || "none" },
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+        ],
+      },
+      {
+        source: "/",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
+    ];
   },
   async rewrites() {
     return {
