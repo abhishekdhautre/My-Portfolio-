@@ -176,12 +176,12 @@ body.loaded #stage.open{clip-path:none;transition:none} /* release containment a
 .plain-arrow .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase}
 
 /* Chevron bounce keyframes (reduced-motion-friendly: no animation) */
-@keyframeschevronBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes chevronBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}
 .plain-arrow .chevron{
   width:0;height:0;border-left:6px solid var(--dim);border-right:6px solid transparent;border-top:6px solid transparent;border-bottom:6px solid transparent;
   margin-top:2px;transition:transform .4s ease;
 }
-.plain-arrow.on .chevron{transform:translateY(-4px)}
+.plain-arrow.on .chevron{animation:chevronBounce .9s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.plain-arrow .chevron{animation:none;transform:translateY(0)}}
 
 /* Performance note + opt-in debug panel */
@@ -252,6 +252,7 @@ body.cur-hot .cur-dot{background:#fff}
 /* Portrait photo in Contact scene (replaces orb) */
 #portrait{position:fixed;inset:auto;width:clamp(150px,26vh,260px);aspect-ratio:1;left:50%;transform:translateX(-50%);border-radius:50%;object-fit:cover;object-position:center 30%;pointer-events:auto;transition:opacity .3s,transform .3s;}
 #portrait img{display:block;width:100%;height:100%;border-radius:inherit}
+.word{display:inline-block;white-space:nowrap}
 .lt{
   display:inline-block;opacity:0;transform:translateY(50px);
   transition:opacity 1.4s cubic-bezier(.22,1,.36,1),transform 1.4s cubic-bezier(.22,1,.36,1);
@@ -484,7 +485,7 @@ body.plain .site-head{background:linear-gradient(#060607f7,#060607ef 70%,#060607
 /* Keep the document readable even if the CDN or WebGL is unavailable. */
 body:not(.film-ready) :is(#preloader,#stage,.skip,.cur-dot,.cur-ring,#scroll-space){display:none}
 body:not(.film-ready){min-height:0}
-body:not(.film-ready) :is(.site-head, .head-nav, .head-actions .btn, .head-actions .solid){display:block}
+
 body:not(.film-ready) a{cursor:auto}
 #plain :is(h1,h2,.plain-card){scroll-margin-top:100px}
 .slide[data-scene="6"]{width:min(70vw,1000px)}
@@ -549,7 +550,6 @@ body:not(.film-ready) a{cursor:auto}
      ====================================================================== -->
 <header class="site-head">
   <a class="brand" href="#top" data-hover>Abhishek <em>Dhautre</em></a>
-</header>
   <nav class="head-nav" aria-label="Scenes">
     <a href="#plain-work" data-scene="1" data-hover>Work</a>
     <a href="#plain-xp" data-scene="6" data-hover>Experience</a>
@@ -1025,6 +1025,8 @@ function splitLetters(el){
   text.split(' ').forEach((word, wi, arr) => {
     const w = document.createElement('span');
     w.className = 'word';
+    w.style.display = 'inline-block';
+    w.style.whiteSpace = 'nowrap';
     for (const ch of word){
       const s = document.createElement('span');
       s.className = 'lt';
@@ -1051,7 +1053,7 @@ function showWebglError(){
     position:fixed;top:20px;left:50%;transform:translateX(-50%);
     background:rgba(0,0,0,.88);color:#ffd9b3;padding:12px 24px;border-radius:6px;
     font-family:var(--mono);font-size:12px;line-height:1.5;
-    z-index:9999;pointer-events auto;
+    z-index:9999;pointer-events:auto;
   `;
   note.textContent = 'WebGL not available — showing plain version';
   document.body.appendChild(note);
@@ -2283,6 +2285,9 @@ function frame(now){
 
   renderer.render(scene, camera);
   updateDebug(now, avgMs, sceneIdx);
+}catch(e){
+  if (!onceError){ onceError = true; console.error('frame error:', e); }
+  try{ renderer.render(scene, camera); }catch(_){}
 }
 
 /* ========================= 13 - LIFECYCLE ============================= */
@@ -2331,18 +2336,17 @@ scrollTo(0, 0);
 
 /* go */
 try{
+  document.body.classList.add('film-ready');
   measure(); onScroll();
   measureContactAnchors();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureContactAnchors);
   applyLiteMode();
   syncLiteBtn();
   runPreloader();
-  /* WebGL initialized successfully — start the film loop */
-  document.body.classList.add('film-ready');
 }
 catch(e){
   if (!onceError){ onceError = true; console.error('startup error:', e); }
-  /* Keep plain fallback — DO NOT add film-ready */
+  document.body.classList.remove('film-ready');
   /* Show one-line error note in fallback */
   const note = document.body.querySelector('#__webgl-error-note');
   if (!note){
@@ -2352,7 +2356,7 @@ catch(e){
       position:fixed;top:20px;left:50%;transform:translateX(-50%);
       background:rgba(0,0,0,.88);color:#ffd9b3;padding:8px 16px;border-radius:6px;
       font-family:var(--mono);font-size:12px;line-height:1.5;
-      z-index:9999;pointer-events auto;
+      z-index:9999;pointer-events:auto;
     `;
     n.textContent = '3D view unavailable on this device';
     n.onclick = () => n.remove();
