@@ -28,7 +28,7 @@
 <meta property="og:image" content="https://abhishek-dhautre-portfolio.vercel.app/abhishek-dhautre-portrait.jpeg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
 /*__film-boot: hide the plain fallback until the film module takes over, so a
   reload never flashes the readable page before the film starts. The class is
@@ -127,14 +127,16 @@ img{max-width:100%;display:block}
   transition:opacity .6s ease;
 }
 #preloader.done{opacity:0;pointer-events:none}
-.pre-inner{width:min(1100px,calc(100% - 48px));display:flex;flex-direction:column;gap:clamp(18px,4.5vh,44px)}
-.pre-eyebrow{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.34em;color:var(--ink);text-transform:uppercase}
+.pre-inner{width:min(1240px,calc(100% - 48px));display:flex;flex-direction:column;gap:clamp(18px,4.5vh,44px)}
+.pre-eyebrow{font-family:var(--display);font-size:clamp(22px,3.6vw,48px);letter-spacing:.3em;color:color-mix(in srgb,var(--ink) 78%,var(--dim));text-transform:uppercase;line-height:1;text-align:center;align-self:center;margin-top:clamp(-28px,-2vh,-14px)}
 .pre-name{
-  font-family:var(--display);font-size:clamp(38px,8vw,110px);line-height:1;
-  letter-spacing:.01em;min-height:1em;
-  margin-top:calc(clamp(18px,4.5vh,44px) * -0.45); /* pulled up close under the eyebrow */
+  font-family:var(--display);font-size:clamp(30px,8.5vw,148px);line-height:1;
+  letter-spacing:.01em;min-height:1em;white-space:nowrap;
 }
 .pre-name .gl{color:var(--accent)}
+.pre-lt{display:inline-block;will-change:transform,filter,opacity}
+/* Masked letter rise: each letter slides up inside its own hidden slot. */
+.pre-mask{display:inline-block;overflow:hidden;vertical-align:top;padding-top:.08em;margin-top:-.08em;padding-bottom:.06em;margin-bottom:-.06em}
 .pre-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-top:clamp(20px,3vh,34px)}
 .pre-count{font-family:var(--mono);font-weight:500;font-size:clamp(44px,9vw,104px);line-height:.9;font-variant-numeric:tabular-nums}
 .pre-count small{font-size:.3em;letter-spacing:.2em;color:var(--dim);vertical-align:super}
@@ -569,8 +571,8 @@ body:not(.film-ready) #plain{padding-top:128px}
      ====================================================================== -->
 <div id="preloader" aria-hidden="true">
   <div class="pre-inner">
-    <p class="pre-eyebrow">PORTFOLIO</p>
     <div class="pre-name" id="pre-name">ABHISHEK DHAUTRE</div>
+    <p class="pre-eyebrow">Portfolio</p>
     <div class="pre-foot">
       <span class="pre-count"><span id="pre-count">000</span><small>/100</small></span>
       <span class="pre-label">Loading</span>
@@ -991,7 +993,15 @@ body:not(.film-ready) #plain{padding-top:128px}
 })();
 </script>
 <script type="importmap">
-{ "imports": { "three": "/vendor/three.module.min.js" } }
+{ "imports": {
+  "three": "/vendor/three.module.min.js",
+  "react": "https://esm.sh/react@19.3.0",
+  "react-dom": "https://esm.sh/react-dom@19.3.0?external=react",
+  "react-dom/client": "https://esm.sh/react-dom@19.3.0/client?external=react",
+  "react/jsx-runtime": "https://esm.sh/react@19.3.0/jsx-runtime",
+  "@react-spring/web": "https://esm.sh/@react-spring/web@10.1.2?external=react,react-dom",
+  "spring-text-engine": "https://esm.sh/spring-text-engine@0.1.5?external=react,react-dom,@react-spring/web"
+} }
 </script>
 
 <script type="module">
@@ -1154,38 +1164,40 @@ function startFilm(){
 
 function runPreloader(){
   document.documentElement.classList.remove('film-boot');
-  /* First visit in this tab only: reloads skip straight into the film. */
-  try{
-    if (sessionStorage.getItem('abhishek-preloader-seen')){
-      preCount.textContent = '100';
-      preBar.style.transform = 'scaleX(1)';
-      preloader.style.display = 'none';
-      startFilm();
-      return;
-    }
-    sessionStorage.setItem('abhishek-preloader-seen', '1');
-  }catch{ /* storage unavailable: play the preloader normally */ }
   if (REDUCED){ preCount.textContent = '100'; startFilm(); return; }
-  const DURATION = 1700;
+  const DURATION = 1200;
   const t0 = performance.now();
-  let resolved = 0;
+  /* Name reveal: masked letter rise — each letter slides up inside its own
+     overflow-hidden slot, staggered left→right with the counter, lime while
+     emerging and settling to ink. */
+  const letterSpans = [];
+  preName.textContent = '';
+  [...NAME_TEXT].forEach(ch => {
+    if (ch === ' '){ preName.appendChild(document.createTextNode(' ')); return; }
+    const mask = document.createElement('span');
+    mask.className = 'pre-mask';
+    const s = document.createElement('span');
+    s.className = 'pre-lt';
+    s.textContent = ch;
+    s.style.transform = 'translateY(115%)';
+    mask.appendChild(s);
+    preName.appendChild(mask);
+    letterSpans.push(s);
+  });
   function step(now){
     const p = clamp((now - t0) / DURATION, 0, 1);
-    const eased = 1 - Math.pow(1 - p, 3);
+    /* Steady climb to exactly 100 (no long cubic tail hanging at 098). */
+    const eased = p;
     const n = Math.round(eased * 100);
     preCount.textContent = String(n).padStart(3, '0');
     preBar.style.transform = `scaleX(${eased})`;
-    /* name glitch-resolves left→right as the counter climbs, finishing
-       by ~75% so the scramble stays brief and the name sits clean */
-    resolved = Math.floor(clamp(eased / 0.75, 0, 1) * 1.15 * NAME_TEXT.length);
-    let out = '';
-    for (let i = 0; i < NAME_TEXT.length; i++){
-      const ch = NAME_TEXT[i];
-      if (ch === ' '){ out += ' '; continue; }
-      if (i < resolved) out += ch;
-      else out += `<span class="gl">${GLYPHS[(Math.random() * GLYPHS.length) | 0]}</span>`;
-    }
-    preName.innerHTML = out;
+    letterSpans.forEach((s, i) => {
+      const raw = clamp((eased - (i / letterSpans.length) * 0.75) / 0.25, 0, 1);
+      const t = raw * raw * (3 - 2 * raw);
+      s.style.transform = `translateY(${((1 - t) * 115).toFixed(1)}%)`;
+      s.style.filter = `blur(${((1 - t) * 6).toFixed(1)}px)`;
+      s.style.color = t < 0.55 ? 'var(--accent)' : '';
+    });
     if (p < 1) requestAnimationFrame(step);
     else { preName.textContent = NAME_TEXT; startFilm(); }
   }
@@ -2473,6 +2485,72 @@ catch(e){
   img.onerror = () => { img.remove(); window.__portraitLoaded = false; };
 })();
 raf = requestAnimationFrame(frame);
+</script>
+
+<script type="module">
+/* spring-text-engine islands: "Zoom Blur" spring animation on every heading.
+   Words spring from oversized + blurred to settled, staggered per word.
+   Progressive enhancement only: if the CDN imports fail, all headings keep
+   their existing markup and animations untouched. */
+try {
+  const React = await import('react');
+  const { createRoot } = await import('react-dom/client');
+  const { default: TextEngine } = await import('spring-text-engine');
+  const h = React.createElement;
+
+  function headingChildren(el) {
+    // Film headings carry letter-split spans: flatten them to plain text.
+    if (el.hasAttribute('data-split') || el.querySelector('.lt')) {
+      return [el.textContent.trim().replace(/\s+/g, ' ')];
+    }
+    const children = [];
+    let key = 0;
+    el.childNodes.forEach(node => {
+      if (node.nodeType === 3) {
+        if (node.textContent) children.push(node.textContent);
+      } else if (node.nodeType === 1) {
+        children.push(h(node.tagName.toLowerCase(), { key: key++ }, node.textContent));
+      }
+    });
+    return children;
+  }
+
+  function mountHeading(el) {
+    if (!el || el.dataset.steMounted) return;
+    el.dataset.steMounted = '1';
+    const tag = el.tagName.toLowerCase();
+    const children = headingChildren(el);
+    const props = {
+      tag,
+      mode: 'once',
+      wordOut: { opacity: 0, scale: 1.4, filter: 'blur(6px)' },
+      wordIn: { opacity: 1, scale: 1, filter: 'blur(0px)' },
+      wordConfig: { tension: 200, friction: 24 },
+      wordStagger: 55,
+      className: el.className || undefined,
+      style: { justifyContent: getComputedStyle(el).textAlign === 'center' ? 'center' : 'flex-start' },
+    };
+    if (el.id) props.id = el.id;
+    const container = document.createElement('div');
+    el.replaceWith(container);
+    createRoot(container).render(h(TextEngine, props, ...children));
+  }
+
+  /* Film slides: mount each heading the first time its slide becomes active,
+     so the zoom-blur plays as the scene arrives. */
+  document.querySelectorAll('.slide').forEach(slide => {
+    const heading = slide.querySelector(':is(h1, h2, h3, h4, h5, h6)');
+    if (!heading) return;
+    const check = () => { if (slide.classList.contains('on')) mountHeading(heading); };
+    check();
+    new MutationObserver(check).observe(slide, { attributes: true, attributeFilter: ['class'] });
+  });
+
+  /* Plain version: mount now; mode="once" plays on first scroll into view. */
+  document.querySelectorAll('#plain :is(h1, h2, h3, h4, h5, h6)').forEach(mountHeading);
+} catch (e) {
+  console.error('spring-text-engine headings unavailable:', e);
+}
 </script>
 </body>
 </html>
