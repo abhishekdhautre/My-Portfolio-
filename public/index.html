@@ -496,8 +496,8 @@ body.plain .site-head{background:linear-gradient(#060607f7,#060607ef 70%,#060607
   .contact-title{font-size:clamp(44px,13vw,72px)!important}
   .slide-body{max-width:none;font-size:15px}
   .progress{display:none}          /* keep the frame calm on small screens */
-  .skip{top:90px;font-size:9px;background:#050506db;z-index:9}
-  .lite-toggle{top:124px;font-size:9px;z-index:9}
+  .skip{top:110px;font-size:8.5px;background:#050506db;z-index:9}
+  .lite-toggle{top:134px;font-size:8.5px;padding:6px 10px;z-index:9}
   /* Leave the fixed back/lite controls a clear band above the readable page. */
   #plain{padding-top:172px}
   .cipher{max-width:none}
@@ -2215,6 +2215,9 @@ function updateOrbit(t, visible){
     const half = o.el.offsetWidth/2 + 5;
     const clear = x-half > 4 && x+half < innerWidth*(mobile ? 1 : 0.5) &&
       y > 114 && y < (mobile ? innerHeight*0.43-12 : innerHeight-12) &&
+      /* Mobile: fade labels out while rotating through the fixed
+         SKIP/LITE controls zone (top-right) instead of mixing with them. */
+      !(mobile && x > innerWidth - 180 && y < 180) &&
       !placed.some(p => Math.abs(p.y-y)<19 && Math.abs(p.x-x)<p.half+half);
     o.el.style.opacity = clear ? '1' : '0';
     if (clear){
