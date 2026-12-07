@@ -484,7 +484,8 @@ body.plain .site-head{background:linear-gradient(#060607f7,#060607ef 70%,#060607
 /* Keep the document readable even if the CDN or WebGL is unavailable. */
 body:not(.film-ready) :is(#preloader,#stage,.skip,.cur-dot,.cur-ring,#scroll-space){display:none}
 body:not(.film-ready){min-height:0}
-body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
+body:not(.film-ready) :is(.site-head, .head-nav, .head-actions .btn, .head-actions .solid){display:block}
+body:not(.film-ready) a{cursor:auto}
 #plain :is(h1,h2,.plain-card){scroll-margin-top:100px}
 .slide[data-scene="6"]{width:min(70vw,1000px)}
 .slide[data-scene="6"] h2{font-size:clamp(34px,5.6vw,76px)}
@@ -1040,6 +1041,22 @@ function splitLetters(el){
   });
 }
 $$('[data-split]').forEach(splitLetters);
+
+let webglErrorShown = false;
+function showWebglError(){
+  if (webglErrorShown) return;
+  webglErrorShown = true;
+  const note = document.createElement('div');
+  note.style = `
+    position:fixed;top:20px;left:50%;transform:translateX(-50%);
+    background:rgba(0,0,0,.88);color:#ffd9b3;padding:12px 24px;border-radius:6px;
+    font-family:var(--mono);font-size:12px;line-height:1.5;
+    z-index:9999;pointer-events auto;
+  `;
+  note.textContent = 'WebGL not available — showing plain version';
+  document.body.appendChild(note);
+  setTimeout(() => note.remove(), 5000);
+}
 
 /* =========================== 03 — PRELOADER ============================ */
 const preloader = $('#preloader');
@@ -2313,14 +2330,35 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 scrollTo(0, 0);
 
 /* go */
-document.body.classList.add('film-ready');
-measure(); onScroll();
-measureContactAnchors();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureContactAnchors);
-applyLiteMode();
-syncLiteBtn();
-runPreloader();
-
+try{
+  measure(); onScroll();
+  measureContactAnchors();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureContactAnchors);
+  applyLiteMode();
+  syncLiteBtn();
+  runPreloader();
+  /* WebGL initialized successfully — start the film loop */
+  document.body.classList.add('film-ready');
+}
+catch(e){
+  if (!onceError){ onceError = true; console.error('startup error:', e); }
+  /* Keep plain fallback — DO NOT add film-ready */
+  /* Show one-line error note in fallback */
+  const note = document.body.querySelector('#__webgl-error-note');
+  if (!note){
+    const n = document.createElement('div');
+    n.id = '__webgl-error-note';
+    n.style = `
+      position:fixed;top:20px;left:50%;transform:translateX(-50%);
+      background:rgba(0,0,0,.88);color:#ffd9b3;padding:8px 16px;border-radius:6px;
+      font-family:var(--mono);font-size:12px;line-height:1.5;
+      z-index:9999;pointer-events auto;
+    `;
+    n.textContent = '3D view unavailable on this device';
+    n.onclick = () => n.remove();
+    document.body.appendChild(n);
+  }
+}
 // Portrait preload: starts loading portrait.jpg early so it doesn't pop in at Contact
 (()=>{
   const img = document.createElement('img');
