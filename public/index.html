@@ -160,6 +160,54 @@ body.loaded #stage.open{clip-path:none;transition:none} /* release containment a
 }
 .skip:hover{color:var(--accent);border-color:var(--accent)}
 
+/* Lite-mode toggle (persists, also available as ?lite=1) */
+.lite-toggle{
+  position:fixed;right:clamp(14px,2.4vw,36px);top:112px;z-index:11;
+  font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--dim);background:rgba(5,5,6,.55);border:1px solid rgba(255,255,255,.2);
+  padding:6px 9px;transition:color .3s,border-color .3s;
+}
+.lite-toggle:hover,.lite-toggle:focus-visible{color:var(--accent);border-color:var(--accent)}
+
+/* Plain-version arrow: only joins the frame on the Contact scene */
+.plain-arrow{
+  position:fixed;left:50%;bottom:max(24px, env(safe-area-inset-bottom));
+  transform:translateX(-50%);z-index:6;
+  display:flex;flex-direction:column;align-items:center;gap:9px;
+  background:none;border:0;padding:0;color:var(--dim);cursor:pointer;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .35s ease,color .3s;
+}
+.plain-arrow.on{opacity:1;visibility:visible;pointer-events:auto}
+#stage .plain-arrow:not(.on){pointer-events:none}
+.plain-arrow .ring{
+  width:46px;height:46px;border:1px solid rgba(255,255,255,.35);border-radius:50%;
+  display:grid;place-items:center;background:rgba(5,5,6,.35);
+  transition:border-color .3s,transform .3s;
+}
+.plain-arrow:hover .ring,.plain-arrow:focus-visible .ring{border-color:var(--accent);transform:scale(1.06)}
+.plain-arrow svg{width:18px;height:18px;display:block;animation:arrowBob 2s ease-in-out infinite}
+.plain-arrow .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase}
+@keyframes arrowBob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(4px)}}
+.plain-arrow:focus-visible{outline:none}
+
+/* Performance note + opt-in debug panel */
+#perf-note{
+  position:fixed;left:50%;bottom:calc(max(24px, env(safe-area-inset-bottom)) + 86px);
+  transform:translateX(-50%);z-index:12;pointer-events:none;
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--dim);background:rgba(8,8,10,.88);border:1px solid rgba(255,255,255,.2);
+  padding:8px 12px;opacity:0;visibility:hidden;transition:opacity .4s;
+}
+#perf-note.on{opacity:1;visibility:visible}
+#debug{
+  position:fixed;top:10px;left:10px;z-index:80;pointer-events:none;display:none;
+  font-family:var(--mono);font-size:10px;line-height:1.55;white-space:pre;
+  color:#d9ffc2;background:rgba(0,0,0,.76);border:1px solid rgba(255,255,255,.16);
+  padding:8px 10px;
+}
+#debug.on{display:block}
+
 /* ===========================================================================
    06 — CUSTOM DOUBLE-RING CURSOR  (inner dot snaps, outer ring lerps)
    =========================================================================== */
@@ -295,7 +343,7 @@ body.loaded .slide.on .ticker-track{animation-play-state:running}
 
 /* contact slide ---------------------------------------------------------- */
 .contact-title{
-  font-size:clamp(52px,11vw,168px)!important;line-height:.98!important;
+  font-size:clamp(46px,8.2vw,158px)!important;line-height:.98!important;
 }
 .mailbtn{
   display:inline-flex;align-items:center;gap:14px;margin-top:clamp(20px,3.6vh,38px);
@@ -336,6 +384,13 @@ body.loaded .slide.on .ticker-track{animation-play-state:running}
   border-top:1px solid rgba(255,255,255,.14);
   padding:clamp(60px,10vh,120px) clamp(20px,6vw,80px) 80px;
 }
+/* Soft dissolve from the film into the readable version. */
+#plain::before{
+  content:"";position:absolute;left:0;right:0;top:-22vh;height:22vh;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,#060607);
+}
+/* Header stays readable once the plain page is under it. */
+body.plain .site-head{background:linear-gradient(#060607f7,#060607ef 70%,#060607d9)}
 .plain-shell{max-width:1140px;margin:0 auto}
 #plain .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:18px}
 #plain h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,6vw,84px);line-height:1.04;margin-bottom:22px}
@@ -384,7 +439,10 @@ body.loaded .slide.on .ticker-track{animation-play-state:running}
   .contact-title{font-size:clamp(44px,13vw,72px)!important}
   .slide-body{max-width:none;font-size:15px}
   .progress{display:none}          /* keep the frame calm on small screens */
-  .skip{top:90px;font-size:9px}
+  .skip{top:90px;font-size:9px;background:#050506db}
+  .lite-toggle{top:124px;font-size:9px}
+  /* Leave the fixed back/lite controls a clear band above the readable page. */
+  #plain{padding-top:172px}
   .cipher{max-width:none}
   .xp-entry{flex-direction:column;gap:4px}
   .head-actions .btn:not(.solid){display:none}
@@ -399,6 +457,8 @@ body.loaded .slide.on .ticker-track{animation-play-state:running}
     transition:opacity .3s ease!important;transform:none!important;
   }
   .ticker-track{animation:none!important}
+  .plain-arrow svg{animation:none!important}
+  .plain-arrow .ring{transition:none!important}
   #stage{transition:none!important;clip-path:none!important}
 }
 
@@ -490,6 +550,13 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
   <canvas id="gl" aria-hidden="true"></canvas>
 
   <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <button class="plain-arrow hit" id="plain-arrow" type="button" aria-label="See the plain version of this site">
+    <span class="ring" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </span>
+    <span class="lbl">Plain version</span>
+  </button>
 
   <!-- orbiting skill labels (scene 07) -->
   <div id="orbit" aria-hidden="true"></div>
@@ -649,6 +716,10 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
 
 <!-- skip link: jumps to the readable version; flips to "back" once there -->
 <a class="skip" id="skip" href="#plain">Skip intro → plain version</a>
+<button class="lite-toggle" id="lite-toggle" type="button" aria-pressed="false">Lite mode off</button>
+
+<div id="perf-note" role="status">Performance mode on (turn off in Lite mode)</div>
+<div id="debug" aria-hidden="true"></div>
 
 <!-- custom cursor -->
 <div class="cur-dot" aria-hidden="true"></div>
@@ -840,18 +911,40 @@ import * as THREE from 'three';
 
 /* ========================== 01 — CONSTANTS ============================== */
 const EMAIL    = 'abhidhautre@gmail.com';
-const LERP_SCROLL = 0.07;               // scroll smoothing (spec)
+const LERP_SCROLL = 0.07;               // scroll smoothing  (spec)
+const LERP_LOOK   = 0.2;                // look-target smoothing (spec)
+const LERP_CAM    = 0.12;               // camera follow, max one extra layer
 const LERP_MOUSE  = 0.05;               // mouse smoothing  (spec)
 const LERP_RING   = 0.2;                // outer cursor ring (spec)
 const RING_R = 7.5, SCREEN_W = 4.0, SCREEN_H = 2.5, CAM_R = 3.2;
-const SPARK_COUNT_FULL = 450, SPARK_COUNT_MOBILE = 150;
+const SPARK_COUNT_FULL = 300, SPARK_COUNT_MOBILE = 120;
 const DPR_FULL = 1.5, DPR_MOBILE = 1.25;
-const ORB_DETAIL_FULL = 32, ORB_DETAIL_MOBILE = 20;
+const ORB_DETAIL_FULL = 32, ORB_DETAIL_MOBILE = 20, ORB_DETAIL_LITE = 16;
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse  = matchMedia('(pointer: coarse)').matches;
 const isMobileNow = () => innerWidth < 768;
 let mobile = isMobileNow();
+
+/* Debug + feature switches (all combine with &). */
+const params    = new URLSearchParams(location.search);
+const DEBUG     = params.get('debug') === '1';
+const NOBG      = params.get('nobg') === '1';
+const NOORB     = params.get('noorb') === '1';
+const NOSPARKS  = params.get('nosparks') === '1';
+const NOSCREENS = params.get('noscreens') === '1';
+const DPR1      = params.get('dpr') === '1';
+const NODOM     = params.get('nodom') === '1';
+
+/* Lite mode: URL > reduced motion > saved toggle. */
+const liteParam = params.get('lite');
+let lite = REDUCED || liteParam === '1';
+if (liteParam !== '1' && liteParam !== '0'){
+  try { lite = lite || localStorage.getItem('portfolio-lite') === '1'; } catch {}
+}
+let liteOptOut = liteParam === '0';
+if (liteParam === '0') lite = false;
+let liteAutoTried = false;
 
 /* Fixed scene windows over the 1200vh runway — nine scenes, i/9 boundaries. */
 const SCENES = [
@@ -991,10 +1084,11 @@ if (!coarse){
 
 /* ============================ 05 — SCROLL ============================== */
 const scrollSpace = $('#scroll-space');
-let maxScroll = 1, targetP = 0, smoothP = 0, velAbs = 0, lastTargetP = 0;
+let maxScroll = 1, targetP = 0, smoothP = 0, velAbs = 0, lastTargetP = 0, runway = 1;
 
 function measure(){
-  maxScroll = Math.max(1, scrollSpace.offsetHeight - innerHeight);
+  runway = scrollSpace.offsetHeight;
+  maxScroll = Math.max(1, runway - innerHeight);
 }
 function onScroll(){ targetP = clamp(scrollY / maxScroll, 0, 1); }
 addEventListener('scroll', onScroll, { passive: true });
@@ -1029,6 +1123,8 @@ function updateSlides(p){
       d.classList.toggle('past', i < sceneNow);
     });
     $('#orbit').classList.toggle('on', sceneNow === 7);
+    plainArrow.classList.toggle('on', sceneNow === 8);
+    setMagnetic(sceneNow === 8);
   }
 
   slides.forEach((el, i) => {
@@ -1078,8 +1174,12 @@ skip.addEventListener('click', e => {
   const toPlain = !document.body.classList.contains('plain');
   scrollTo({ top: toPlain ? $('#plain').offsetTop : 0, behavior: REDUCED ? 'auto' : 'smooth' });
 });
+const plainArrow = $('#plain-arrow');
+plainArrow.addEventListener('click', () => {
+  scrollTo({ top: $('#plain').offsetTop, behavior: REDUCED ? 'auto' : 'smooth' });
+});
 function updateSkip(){
-  const plain = scrollY >= scrollSpace.offsetHeight - 4;
+  const plain = scrollY >= runway - 4;
   if (plain !== document.body.classList.contains('plain')){
     document.body.classList.toggle('plain', plain);
     skip.textContent = plain ? '↑ Back to the film' : 'Skip intro → plain version';
@@ -1121,29 +1221,41 @@ cIn.addEventListener('input', async () => {
 
 /* ========================== 09 — MAGNETIC ============================== */
 const mailbtn = $('#mailbtn');
-if (!coarse && !REDUCED){
-  let bx = 0, by = 0, tx = 0, ty = 0, hovering = false;
-  addEventListener('pointermove', e => {
-    const r = mailbtn.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const dx = e.clientX - cx, dy = e.clientY - cy;
-    const near = Math.abs(dx) < r.width / 2 + 70 && Math.abs(dy) < r.height / 2 + 50;
-    hovering = near && r.top < innerHeight && r.bottom > 0;
-    if (hovering){ tx = clamp(dx * 0.28, -16, 16); ty = clamp(dy * 0.28, -12, 12); }
-    else { tx = 0; ty = 0; }
-  }, { passive: true });
-  (function magLoop(){
-    bx = lerp(bx, tx, 0.12); by = lerp(by, ty, 0.12);
-    mailbtn.style.transform = `translate(${bx.toFixed(2)}px,${by.toFixed(2)}px)`;
-    requestAnimationFrame(magLoop);
-  })();
+let magRAF = 0, magRect = null, magBx = 0, magBy = 0, magTx = 0, magTy = 0;
+function refreshMailRect(){ magRect = mailbtn.getBoundingClientRect(); }
+function onMailMove(e){
+  if (!magRect) return;
+  const cx = magRect.left + magRect.width / 2, cy = magRect.top + magRect.height / 2;
+  const dx = e.clientX - cx, dy = e.clientY - cy;
+  const near = Math.abs(dx) < magRect.width / 2 + 70 && Math.abs(dy) < magRect.height / 2 + 50;
+  const hovering = near && magRect.top < innerHeight && magRect.bottom > 0;
+  if (hovering){ magTx = clamp(dx * 0.28, -16, 16); magTy = clamp(dy * 0.28, -12, 12); }
+  else { magTx = 0; magTy = 0; }
+}
+function magStep(){
+  magBx = lerp(magBx, magTx, 0.12); magBy = lerp(magBy, magTy, 0.12);
+  mailbtn.style.transform = `translate(${magBx.toFixed(2)}px,${magBy.toFixed(2)}px)`;
+  magRAF = requestAnimationFrame(magStep);
+}
+function setMagnetic(active){
+  if (coarse || REDUCED) return;
+  if (active && !magRAF){
+    refreshMailRect();
+    addEventListener('pointermove', onMailMove, { passive: true });
+    magRAF = requestAnimationFrame(magStep);
+  } else if (!active && magRAF){
+    removeEventListener('pointermove', onMailMove);
+    cancelAnimationFrame(magRAF);
+    magRAF = 0; magBx = magBy = magTx = magTy = 0;
+    mailbtn.style.transform = '';
+  }
 }
 
 /* ====================== 10 — WebGL STAGE =============================== */
 const canvas = $('#gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile && !lite, powerPreference: 'high-performance' });
 const dprCap = () => Math.min(devicePixelRatio, mobile ? DPR_MOBILE : DPR_FULL);
-let qualityRatio = dprCap();
+let qualityRatio = (lite || DPR1) ? 1 : dprCap();
 let qualityAt = -Infinity, fastSince = 0;
 const frameSamples = [];
 function applyQuality(){
@@ -1268,7 +1380,7 @@ const orbUniforms = {
   uAmp:  { value: REDUCED ? 0 : 0.05 },
   uFreq: { value: 1.15 },
 };
-const orbGeo = new THREE.IcosahedronGeometry(1.6, mobile ? ORB_DETAIL_MOBILE : ORB_DETAIL_FULL);
+const orbGeo = new THREE.IcosahedronGeometry(1.6, lite ? ORB_DETAIL_LITE : (mobile ? ORB_DETAIL_MOBILE : ORB_DETAIL_FULL));
 const orbMat = new THREE.MeshPhysicalMaterial({
   color: 0xdfe4ea, metalness: 0.95, roughness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.12,
   envMapIntensity: 1.6,
@@ -1368,6 +1480,25 @@ function sizeBgPlane(){
   bgPlane.geometry = new THREE.PlaneGeometry(w, h);
 }
 sizeBgPlane();
+bgPlane.visible = !NOBG;
+
+/* Lite background: one cheap tinted radial gradient instead of the wave shader. */
+function liteBgTexture(){
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const rad = g.createRadialGradient(128, 110, 0, 128, 110, 150);
+  rad.addColorStop(0, 'rgba(255,255,255,.95)');
+  rad.addColorStop(0.45, 'rgba(255,255,255,.32)');
+  rad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = rad; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const liteBgMat = new THREE.MeshBasicMaterial({
+  map: liteBgTexture(), color: 0x10141f, depthWrite: false, fog: false,
+});
 
 /* ---- SPARKS: additive drifting particles (60% warm / 40% icy) --------- */
 function sparkTexture(){
@@ -1385,7 +1516,7 @@ function sparkTexture(){
 }
 let sparks = null, sparkData = null;
 function buildSparks(){
-  if (REDUCED) return;                                // reduced motion: none (spec)
+  if (REDUCED || lite || NOSPARKS) return;           // reduced motion / lite: none
   if (sparks){
     scene.remove(sparks);
     sparks.geometry.dispose();
@@ -1411,7 +1542,7 @@ function buildSparks(){
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.PointsMaterial({
-    size: 0.09, map: sparkTexture(), vertexColors: true, transparent: true,
+    size: 0.06, map: sparkTexture(), vertexColors: true, transparent: true,
     blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9, fog: false,
   });
   sparks = new THREE.Points(geo, mat);
@@ -1509,6 +1640,49 @@ SCREENS.forEach((def, i) => {
   screenMeshes.push(mesh);
 });
 
+/* ---- LITE MODE + DEBUG PANEL ----------------------------------------- */
+const debugEl = $('#debug'), perfNote = $('#perf-note'), liteBtn = $('#lite-toggle');
+if (DEBUG) debugEl.classList.add('on');
+if (NOSCREENS) screenMeshes.forEach(m => { m.visible = false; m.userData.refl.visible = false; });
+
+function setOrbDetail(detail){
+  if (orb.geometry.parameters && orb.geometry.parameters.detail === detail) return;
+  orb.geometry.dispose();
+  orb.geometry = new THREE.IcosahedronGeometry(1.6, detail);
+}
+function syncLiteBtn(){
+  liteBtn.textContent = lite ? 'Lite mode on' : 'Lite mode off';
+  liteBtn.setAttribute('aria-pressed', String(lite));
+}
+function applyLiteMode(){
+  qualityRatio = (lite || DPR1) ? 1 : dprCap();
+  applyQuality();
+  if (lite){
+    if (sparks) sparks.visible = false;
+    setOrbDetail(ORB_DETAIL_LITE);
+    bgPlane.material = liteBgMat;
+    liteBgMat.color.setRGB(tintCur.x * 0.28, tintCur.y * 0.28, tintCur.z * 0.28);
+    screenMeshes.forEach(m => { m.userData.refl.visible = false; });
+  } else {
+    if (!sparks && !REDUCED && !NOSPARKS) buildSparks();
+    if (sparks) sparks.visible = !NOSPARKS;
+    setOrbDetail(mobile ? ORB_DETAIL_MOBILE : ORB_DETAIL_FULL);
+    bgPlane.material = bgMat;
+  }
+  bgPlane.visible = !NOBG;
+  document.body.classList.toggle('lite', lite);
+}
+function setLite(on, persist = true){
+  lite = on;
+  if (persist){
+    try { localStorage.setItem('portfolio-lite', on ? '1' : '0'); } catch {}
+  }
+  if (!on) liteOptOut = true;
+  applyLiteMode();
+  syncLiteBtn();
+}
+liteBtn.addEventListener('click', () => setLite(!lite));
+
 /* ---- CAMERA PATH: CatmullRom through 10 waypoints (9 scene segments) -- */
 function screenStop(i){
   const def = SCREENS[i];
@@ -1548,6 +1722,7 @@ const lookSm = LOOKS[0].clone();
 const camPos = new THREE.Vector3();
 const lookA = new THREE.Vector3(), lookB = new THREE.Vector3();
 const orbNDC = new THREE.Vector3();
+const camUp = new THREE.Vector3();
 const screenCenter = new THREE.Vector3(), facing = new THREE.Vector3(), toCamera = new THREE.Vector3();
 const screenCorner = new THREE.Vector3(), orbLimb = new THREE.Vector3();
 
@@ -1575,8 +1750,10 @@ function updateCamera(p){
   const pathStep = seg === 0 ? travel * 2 : seg + 1 + travel;
   camPath.getPoint(pathStep / (WAYPOINTS.length - 1), camPos);
   if (!REDUCED){ camPos.x += smx * 0.18; camPos.y += smy * 0.12; }
-  // At most 0.12 follow; the scroll path itself is already smoothed.
-  camera.position.lerp(camPos, REDUCED ? 1 : 0.12);
+  // At most one light follow layer on top of the scroll smoothing above;
+  // reduced motion snaps so nothing trails.
+  if (REDUCED) camera.position.copy(camPos);
+  else camera.position.lerp(camPos, LERP_CAM);
   const isProject = i => i >= 1 && i <= 5 ? 1 : 0;
   const weight = lerp(isProject(seg), isProject(seg+1), travel);
   const halfHeight = (RING_R - CAM_R) * Math.tan(THREE.MathUtils.degToRad(25));
@@ -1594,7 +1771,8 @@ function updateCamera(p){
   if (mobile && seg === 0) lookA.x = 0;
   lookB.copy(LOOKS[Math.min(9, seg + 1)]);
   lookA.lerp(lookB, seg === 0 ? smoothstep(0.5, 1, travel) : travel);
-  lookSm.lerp(lookA, REDUCED ? 1 : 0.2);
+  if (REDUCED) lookSm.copy(lookA);
+  else lookSm.lerp(lookA, LERP_LOOK);
   camera.lookAt(lookSm);
   camera.updateMatrixWorld();
 }
@@ -1632,6 +1810,21 @@ function updateOrbit(t, visible){
 const tintCur = new THREE.Vector3(...TINTS[0]);
 const tintTgt = new THREE.Vector3(...TINTS[0]);
 let last = performance.now(), elapsed = 0, raf = 0, hidden = false;
+let slowSince = 0, debugAt = 0;
+
+function updateDebug(now, avgMs, sceneIdx){
+  if (!DEBUG || now - debugAt < 250) return;
+  debugAt = now;
+  const info = renderer.info.render;
+  debugEl.textContent =
+    `FPS      ${(1000 / Math.max(0.1, avgMs)).toFixed(1)}\n` +
+    `AVG      ${avgMs.toFixed(1)} ms\n` +
+    `DPR      ${renderer.getPixelRatio().toFixed(2)}\n` +
+    `CALLS    ${info.calls}\n` +
+    `TRIS     ${info.triangles}\n` +
+    `SCENE    ${String(sceneIdx).padStart(2, '0')}` +
+    (lite ? '  LITE' : '');
+}
 
 function frame(now){
   raf = requestAnimationFrame(frame);
@@ -1640,11 +1833,26 @@ function frame(now){
   if (hidden) return;                                    // paused when tab hidden (spec)
   if (!REDUCED) elapsed += dt;
 
-  /* adaptive resolution: rolling 60-frame average, change at most every 2s */
+  /* rolling 60-frame average */
   frameSamples.push(dt * 1000);
   if (frameSamples.length > 60) frameSamples.shift();
-  if (frameSamples.length === 60 && now - qualityAt > 2000){
-    const avgMs = frameSamples.reduce((a, b) => a + b, 0) / 60;
+  const avgMs = frameSamples.reduce((a, b) => a + b, 0) / frameSamples.length;
+
+  /* Auto-lite: 4s of genuinely slow frames once the film is running. */
+  if (filmStarted && !lite && !REDUCED && !liteOptOut && !liteAutoTried){
+    if (avgMs > 24){
+      if (!slowSince) slowSince = now;
+      else if (now - slowSince > 4000){
+        liteAutoTried = true;
+        setLite(true, false);
+        perfNote.classList.add('on');
+        setTimeout(() => perfNote.classList.remove('on'), 6500);
+      }
+    } else slowSince = 0;
+  } else slowSince = 0;
+
+  /* adaptive resolution: rolling 60-frame average, change at most every 2s */
+  if (!lite && !DPR1 && frameSamples.length === 60 && now - qualityAt > 2000){
     if (avgMs > 22 && qualityRatio > 1){
       qualityRatio = Math.max(1, qualityRatio - 0.25);
       applyQuality();
@@ -1675,26 +1883,39 @@ function frame(now){
     curRing.style.transform = `translate(${rx}px,${ry}px)`;
   }
 
-  updateSlides(smoothP);
+  if (!NODOM) updateSlides(smoothP);
   updateSkip();
-  if (scrollY >= scrollSpace.offsetHeight) return;
+  if (scrollY >= runway) return;
 
   /* ---- WebGL updates ---- */
-  const sceneIdx = activeScene < 0 ? 0 : activeScene;
+  const sceneIdx = Math.min(8, Math.floor(smoothP * 9 + 1e-4));
   updateCamera(smoothP);
-  orbGroup.visible = sceneIdx !== 8 && !(mobile && sceneIdx === 6);
-  orbNDC.set(0,0,0).project(camera);
-  orbLimb.setFromMatrixColumn(camera.matrixWorld,1).multiplyScalar(1.6).project(camera);
+
+  /* Contact: float the orb clear of the heading, label and email button.
+     Desktop sits above the headline; mobile drops below the social row. */
+  const contactOrb = sceneIdx === 8;
+  const orbY = contactOrb ? (mobile ? -5.0 : 2.15) : 0;
+  const orbS = contactOrb ? (mobile ? 0.58 : 0.40) : 1;
+  const orbEase = REDUCED ? 1 : 0.1;
+  orbGroup.position.y += (orbY - orbGroup.position.y) * orbEase;
+  orbGroup.scale.setScalar(orbGroup.scale.x + (orbS - orbGroup.scale.x) * orbEase);
+  orbGroup.visible = !NOORB && !(mobile && sceneIdx === 6);
+  orbGroup.updateMatrixWorld();
+  orbNDC.setFromMatrixPosition(orbGroup.matrixWorld).project(camera);
+  camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+  orbLimb.setFromMatrixPosition(orbGroup.matrixWorld)
+    .addScaledVector(camUp, 1.6 * orbGroup.scale.x).project(camera);
   const heroClearance = Math.abs(orbLimb.y-orbNDC.y)*1.2;
   if (!REDUCED) orbUniforms.uTime.value = elapsed;
-  bgUniforms.uTime.value = elapsed;
+  if (!NOBG) bgUniforms.uTime.value = elapsed;
   bgUniforms.uScroll.value = smoothP;
   if (!REDUCED) bgUniforms.uMouse.value.set(smx, smy);
 
   /* tint migrates per scene */
   tintTgt.set(...TINTS[sceneIdx]);
   tintCur.lerp(tintTgt, REDUCED ? 1 : 0.03);
-  bgUniforms.uTint.value.copy(tintCur);
+  if (!NOBG) bgUniforms.uTint.value.copy(tintCur);
+  if (lite) liteBgMat.color.copy(tintCur).multiplyScalar(0.28);
 
   /* orb: tilt toward pointer, amplitude rises near cursor + on fast scroll */
   if (!REDUCED){
@@ -1708,7 +1929,7 @@ function frame(now){
   }
 
   /* screens: bob + tilt toward cursor, active screen bright */
-  screenMeshes.forEach((m, i) => {
+  if (!NOSCREENS) screenMeshes.forEach((m, i) => {
     const u = m.userData;
     const bob = REDUCED ? 0 : Math.sin(elapsed * 0.6 + u.phase) * 0.16;
     m.position.y = u.baseY + bob;
@@ -1731,35 +1952,50 @@ function frame(now){
     u.opacity += (target - u.opacity) * 0.06;
     m.material.opacity = u.opacity * smoothstep(0.15,0.5,facing.dot(toCamera));
     const r = u.refl;
-    m.visible = r.visible = m.material.opacity >= 0.02;
+    m.visible = m.material.opacity >= 0.02;
+    r.visible = !lite && m.visible;
     r.position.y = m.position.y - SCREEN_H * 1.04;
     r.rotation.copy(m.rotation);
     r.scale.y = -1;
     r.material.opacity = m.material.opacity * 0.05;
   });
 
-  updateSparks(dt, elapsed);
+  if (!NOSPARKS && !lite) updateSparks(dt, elapsed);
   updateOrbit(elapsed, sceneIdx === 7);
 
   renderer.render(scene, camera);
+  updateDebug(now, avgMs, sceneIdx);
 }
 
-/* ========================= 13 — LIFECYCLE ============================= */
-function onResize(){
-  measure(); onScroll();
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  qualityRatio = Math.min(devicePixelRatio, isMobileNow() ? DPR_MOBILE : DPR_FULL);
+/* ========================= 13 - LIFECYCLE ============================= */
+let resizeTimer = 0, viewW = innerWidth, viewH = innerHeight;
+function applyViewport(){
+  const w = innerWidth, h = innerHeight;
+  if (w === viewW && h === viewH) return;
+  viewW = w; viewH = h;
+  qualityRatio = (lite || DPR1) ? 1 : Math.min(devicePixelRatio, isMobileNow() ? DPR_MOBILE : DPR_FULL);
   renderer.setPixelRatio(qualityRatio);
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(w, h);
   frameSamples.length = 0; fastSince = 0;
   sizeBgPlane();                                        /* old geometry disposed above */
+  if (magRAF) refreshMailRect();
   const nowMobile = isMobileNow();
   if (nowMobile !== mobile){                             /* rebuild sparks on breakpoint */
     mobile = nowMobile;
     bgUniforms.uQuality.value = mobile ? 0 : 1;
+    setOrbDetail(lite ? ORB_DETAIL_LITE : (mobile ? ORB_DETAIL_MOBILE : ORB_DETAIL_FULL));
     buildSparks();
+    if (lite && sparks) sparks.visible = false;
   }
+}
+function onResize(){
+  measure(); onScroll();
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  // Mobile address bars fire resize dozens of times while scrolling. Wait for
+  // the viewport to settle before reallocating the canvas.
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(applyViewport, 150);
 }
 addEventListener('resize', onResize);
 
@@ -1776,6 +2012,8 @@ scrollTo(0, 0);
 /* go */
 document.body.classList.add('film-ready');
 measure(); onScroll();
+applyLiteMode();
+syncLiteBtn();
 runPreloader();
 raf = requestAnimationFrame(frame);
 </script>
