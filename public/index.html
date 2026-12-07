@@ -579,6 +579,9 @@ body:not(.film-ready) #plain{padding-top:128px}
   .slide[data-scene="2"] .cipher{padding:8px 12px;margin-top:10px}
   .skip{background:#050506db}
   .cur-dot,.cur-ring{display:none}
+  /* Mobile Contact: the photo sits below the socials where the fixed arrow
+     landed (across the photo) — the peek strip itself is the scroll cue. */
+  .plain-arrow{display:none}
   .brand{font-size:15px}
   .head-nav{font-size:10px;letter-spacing:.12em}
   .slide-links{flex-wrap:wrap}
@@ -2483,7 +2486,10 @@ function applyViewport(){
   }
 }
 function onResize(){
-  cancelTween();
+  /* Height-only resizes are mobile browser chrome showing/hiding: don't
+     cancel the scene-settle tween for those — it made one swipe feel like
+     three. Width changes (rotation / window resize) still cancel. */
+  if (Math.abs(innerWidth - viewW) > 2) cancelTween();
   measure(); onScroll();
   measureContactAnchors();
   camera.aspect = innerWidth / innerHeight;
