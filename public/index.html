@@ -122,16 +122,41 @@ img{max-width:100%;display:block}
    03 — PRELOADER  (progress 0→100, name glitch-resolve, iris opens)
    =========================================================================== */
 #preloader{
-  position:fixed;inset:0;z-index:50;background:#000;
+  position:fixed;inset:0;z-index:50;
+  background:
+    radial-gradient(circle at 14% 24%, rgba(255,255,255,.50) 0 1px, transparent 2px),
+    radial-gradient(circle at 32% 68%, rgba(255,255,255,.38) 0 1px, transparent 2px),
+    radial-gradient(circle at 58% 18%, rgba(255,255,255,.45) 0 1px, transparent 2px),
+    radial-gradient(circle at 71% 44%, rgba(200,241,105,.55) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 84% 72%, rgba(255,255,255,.40) 0 1px, transparent 2px),
+    radial-gradient(circle at 44% 86%, rgba(255,255,255,.32) 0 1px, transparent 2px),
+    radial-gradient(circle at 91% 30%, rgba(255,255,255,.36) 0 1px, transparent 2px),
+    radial-gradient(60% 50% at 78% 16%, rgba(200,241,105,.13), transparent 62%),
+    radial-gradient(58% 50% at 10% 86%, rgba(52,130,72,.14), transparent 62%),
+    radial-gradient(75% 62% at 50% 58%, rgba(120,200,140,.05), transparent 70%),
+    #000;
+  overflow:hidden;
   display:flex;align-items:center;justify-content:center;
   transition:opacity .6s ease;
 }
 #preloader.done{opacity:0;pointer-events:none}
-.pre-inner{width:min(1240px,calc(100% - 48px));display:flex;flex-direction:column;gap:clamp(18px,4.5vh,44px)}
+#preloader.done .pre-inner{transform:scale(.96);filter:blur(6px);opacity:0}
+#preloader::after{
+  content:"";position:absolute;left:0;right:0;top:50%;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  transform:scaleX(0);transform-origin:left center;opacity:.85;
+}
+#preloader.done::after{transition:transform .9s cubic-bezier(.76,0,.24,1) .08s;transform:scaleX(1)}
+.pre-glow{position:absolute;border-radius:50%;pointer-events:none;filter:blur(10px)}
+.pre-glow.g1{width:44vw;height:44vw;min-width:280px;min-height:280px;top:-14vw;right:-10vw;background:radial-gradient(circle,rgba(200,241,105,.16),transparent 65%);animation:preGlowA 13s ease-in-out infinite alternate}
+.pre-glow.g2{width:40vw;height:40vw;min-width:260px;min-height:260px;bottom:-16vw;left:-8vw;background:radial-gradient(circle,rgba(58,140,78,.18),transparent 65%);animation:preGlowB 17s ease-in-out infinite alternate}
+@keyframes preGlowA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-6vw,5vh,0) scale(1.18)}}
+@keyframes preGlowB{from{transform:translate3d(0,0,0) scale(1.12)}to{transform:translate3d(5vw,-4vh,0) scale(.94)}}
+.pre-inner{width:min(1400px,calc(100% - 48px));display:flex;flex-direction:column;gap:clamp(18px,4.5vh,44px);transition:transform .7s cubic-bezier(.22,1,.36,1),opacity .5s ease,filter .7s ease}
 .pre-eyebrow{font-family:var(--display);font-size:clamp(22px,3.6vw,48px);letter-spacing:.3em;color:color-mix(in srgb,var(--ink) 78%,var(--dim));text-transform:uppercase;line-height:1;text-align:center;align-self:center;margin-top:clamp(-28px,-2vh,-14px)}
 .pre-name{
   font-family:var(--display);font-size:clamp(30px,8.5vw,148px);line-height:1;
-  letter-spacing:.01em;min-height:1em;white-space:nowrap;
+  letter-spacing:.01em;min-height:1em;white-space:nowrap;text-align:center;
 }
 .pre-name .gl{color:var(--accent)}
 .pre-lt{display:inline-block;will-change:transform,filter,opacity}
@@ -144,10 +169,11 @@ img{max-width:100%;display:block}
 .pre-bar{height:1px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
 .pre-bar i{position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left center}
 
-/* Iris: the film stage opens from the centre once the counter resolves. */
-#stage{clip-path:circle(0% at 50% 50%);transition:clip-path 1.15s cubic-bezier(.7,0,.2,1)}
-body.loaded #stage{clip-path:circle(150% at 50% 50%)}
-body.loaded #stage.open{clip-path:none;transition:none} /* release containment after the wipe */
+/* Iris + zoom settle: the film stage opens from the centre with a slow
+   push-in once the counter resolves, releasing containment afterwards. */
+#stage{clip-path:circle(0% at 50% 50%);transform:scale(1.05);transition:clip-path 1.3s cubic-bezier(.85,0,.15,1),transform 1.5s cubic-bezier(.22,1,.36,1)}
+body.loaded #stage{clip-path:circle(150% at 50% 50%);transform:scale(1)}
+body.loaded #stage.open{clip-path:none;transform:none;transition:none} /* release containment after the wipe */
 </style>
 <style>
 /* ===========================================================================
@@ -490,7 +516,8 @@ body.plain .site-head{background:linear-gradient(#060607f7,#060607ef 70%,#060607
   .ticker-track{animation:none!important}
   .plain-arrow svg{animation:none!important}
   .plain-arrow .ring{transition:none!important}
-  #stage{transition:none!important;clip-path:none!important}
+  #stage{transition:none!important;clip-path:none!important;transform:none!important}
+  .pre-glow{animation:none!important}
 }
 
 /* ===========================================================================
@@ -509,6 +536,7 @@ html.film-boot body:not(.film-ready) #plain{visibility:hidden}
 /* First-visit preloader: visible from the first paint (while three.js loads),
    with a soft pulse on the counter; removed when the film takes over. */
 html.film-boot #preloader{display:flex}
+html.film-boot .pre-name{visibility:hidden}
 html.film-boot .pre-count{animation:preBootPulse 1.1s ease-in-out infinite}
 @keyframes preBootPulse{0%,100%{opacity:.35}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){html.film-boot .pre-count{animation:none}}
@@ -570,6 +598,8 @@ body:not(.film-ready) #plain{padding-top:128px}
      PRELOADER — progress counter + name glitch-resolve
      ====================================================================== -->
 <div id="preloader" aria-hidden="true">
+  <div class="pre-glow g1" aria-hidden="true"></div>
+  <div class="pre-glow g2" aria-hidden="true"></div>
   <div class="pre-inner">
     <div class="pre-name" id="pre-name">ABHISHEK DHAUTRE</div>
     <p class="pre-eyebrow">Portfolio</p>
@@ -1163,27 +1193,41 @@ function startFilm(){
 }
 
 function runPreloader(){
-  document.documentElement.classList.remove('film-boot');
-  if (REDUCED){ preCount.textContent = '100'; startFilm(); return; }
+  window.__preloaderRunning = true;
+  if (REDUCED){
+    document.documentElement.classList.remove('film-boot');
+    preCount.textContent = '100'; startFilm(); return;
+  }
+  /* Name reveal is handled by the spring-text-engine island (Zoom Blur):
+     it removes film-boot (which hides the name) only when it mounts, so the
+     full name never flashes first. Fallback: reveal the masked-letter
+     spans below if the island hasn't mounted within 900ms. */
+  if (window.__steMountName) window.__steMountName();
+  else setTimeout(() => {
+    if (!window.__steNameMounted) document.documentElement.classList.remove('film-boot');
+  }, 900);
   const DURATION = 1200;
   const t0 = performance.now();
-  /* Name reveal: masked letter rise — each letter slides up inside its own
-     overflow-hidden slot, staggered left→right with the counter, lime while
-     emerging and settling to ink. */
+  /* Fallback name reveal: masked letter rise — each letter slides up inside
+     its own overflow-hidden slot, staggered left→right with the counter,
+     lime while emerging and settling to ink. Skipped when the island has
+     already taken over the name element. */
   const letterSpans = [];
-  preName.textContent = '';
-  [...NAME_TEXT].forEach(ch => {
-    if (ch === ' '){ preName.appendChild(document.createTextNode(' ')); return; }
-    const mask = document.createElement('span');
-    mask.className = 'pre-mask';
-    const s = document.createElement('span');
-    s.className = 'pre-lt';
-    s.textContent = ch;
-    s.style.transform = 'translateY(115%)';
-    mask.appendChild(s);
-    preName.appendChild(mask);
-    letterSpans.push(s);
-  });
+  if (!window.__steNameMounted){
+    preName.textContent = '';
+    [...NAME_TEXT].forEach(ch => {
+      if (ch === ' '){ preName.appendChild(document.createTextNode(' ')); return; }
+      const mask = document.createElement('span');
+      mask.className = 'pre-mask';
+      const s = document.createElement('span');
+      s.className = 'pre-lt';
+      s.textContent = ch;
+      s.style.transform = 'translateY(115%)';
+      mask.appendChild(s);
+      preName.appendChild(mask);
+      letterSpans.push(s);
+    });
+  }
   function step(now){
     const p = clamp((now - t0) / DURATION, 0, 1);
     /* Steady climb to exactly 100 (no long cubic tail hanging at 098). */
@@ -2488,68 +2532,44 @@ raf = requestAnimationFrame(frame);
 </script>
 
 <script type="module">
-/* spring-text-engine islands: "Zoom Blur" spring animation on every heading.
-   Words spring from oversized + blurred to settled, staggered per word.
-   Progressive enhancement only: if the CDN imports fail, all headings keep
-   their existing markup and animations untouched. */
+/* spring-text-engine island: "Zoom Blur" spring animation on the preloader
+   NAME ("ABHISHEK DHAUTRE") only. Words spring from oversized + blurred to
+   settled, staggered per word, when the preloader starts.
+   Progressive enhancement only: if the CDN imports fail, the name keeps its
+   built-in masked-letter-rise fallback untouched. */
 try {
   const React = await import('react');
   const { createRoot } = await import('react-dom/client');
   const { default: TextEngine } = await import('spring-text-engine');
   const h = React.createElement;
 
-  function headingChildren(el) {
-    // Film headings carry letter-split spans: flatten them to plain text.
-    if (el.hasAttribute('data-split') || el.querySelector('.lt')) {
-      return [el.textContent.trim().replace(/\s+/g, ' ')];
-    }
-    const children = [];
-    let key = 0;
-    el.childNodes.forEach(node => {
-      if (node.nodeType === 3) {
-        if (node.textContent) children.push(node.textContent);
-      } else if (node.nodeType === 1) {
-        children.push(h(node.tagName.toLowerCase(), { key: key++ }, node.textContent));
-      }
-    });
-    return children;
-  }
-
-  function mountHeading(el) {
-    if (!el || el.dataset.steMounted) return;
-    el.dataset.steMounted = '1';
-    const tag = el.tagName.toLowerCase();
-    const children = headingChildren(el);
-    const props = {
-      tag,
+  function mountName() {
+    if (window.__steNameMounted) return;
+    const el = document.getElementById('pre-name');
+    if (!el || document.body.classList.contains('loaded')) return;
+    window.__steNameMounted = true;
+    const container = document.createElement('div');
+    el.replaceWith(container);
+    /* Reveal happens only now: TextEngine starts at wordOut (invisible,
+       oversized, blurred), so the full name never flashes first. */
+    document.documentElement.classList.remove('film-boot');
+    createRoot(container).render(h(TextEngine, {
+      tag: 'div',
       mode: 'once',
       wordOut: { opacity: 0, scale: 1.4, filter: 'blur(6px)' },
       wordIn: { opacity: 1, scale: 1, filter: 'blur(0px)' },
       wordConfig: { tension: 200, friction: 24 },
       wordStagger: 55,
-      className: el.className || undefined,
-      style: { justifyContent: getComputedStyle(el).textAlign === 'center' ? 'center' : 'flex-start' },
-    };
-    if (el.id) props.id = el.id;
-    const container = document.createElement('div');
-    el.replaceWith(container);
-    createRoot(container).render(h(TextEngine, props, ...children));
+      className: 'pre-name',
+      style: { justifyContent: 'center' },
+    }, 'ABHISHEK DHAUTRE'));
   }
 
-  /* Film slides: mount each heading the first time its slide becomes active,
-     so the zoom-blur plays as the scene arrives. */
-  document.querySelectorAll('.slide').forEach(slide => {
-    const heading = slide.querySelector(':is(h1, h2, h3, h4, h5, h6)');
-    if (!heading) return;
-    const check = () => { if (slide.classList.contains('on')) mountHeading(heading); };
-    check();
-    new MutationObserver(check).observe(slide, { attributes: true, attributeFilter: ['class'] });
-  });
-
-  /* Plain version: mount now; mode="once" plays on first scroll into view. */
-  document.querySelectorAll('#plain :is(h1, h2, h3, h4, h5, h6)').forEach(mountHeading);
+  window.__steMountName = mountName;
+  if (window.__preloaderRunning) mountName();
 } catch (e) {
-  console.error('spring-text-engine headings unavailable:', e);
+  console.error('spring-text-engine name unavailable:', e);
+  document.documentElement.classList.remove('film-boot');
 }
 </script>
 </body>
