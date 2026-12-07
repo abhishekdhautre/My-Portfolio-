@@ -137,24 +137,10 @@ body.loaded #stage.open{clip-path:none;transition:none} /* release containment a
 </style>
 <style>
 /* ===========================================================================
-   04 — SCENE PROGRESS
-   =========================================================================== */
-.progress{
-  position:absolute;top:50%;right:22px;transform:translateY(-50%);
-  display:flex;flex-direction:column;gap:7px;z-index:4;
-}
-.progress b{
-  display:block;width:26px;height:2px;background:rgba(255,255,255,.18);
-  transition:background .4s,width .4s,transform .4s;
-}
-.progress b.past{background:rgba(255,255,255,.45)}
-.progress b.active{background:var(--scene-accent);width:34px;transform:translateX(-4px)}
-
-/* ===========================================================================
    05 - Skip link
    =========================================================================== */
 .skip{
-  position:fixed;right:clamp(14px,2.4vw,36px);top:82px;z-index:11;
+  position:fixed;right:clamp(14px,2.4vw,36px);top:82px;z-index:9;
   font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);
   border-bottom:1px solid rgba(255,255,255,.25);padding-bottom:4px;transition:color .3s,border-color .3s;
 }
@@ -162,7 +148,7 @@ body.loaded #stage.open{clip-path:none;transition:none} /* release containment a
 
 /* Lite-mode toggle (persists, also available as ?lite=1) */
 .lite-toggle{
-  position:fixed;right:clamp(14px,2.4vw,36px);top:112px;z-index:11;
+  position:fixed;right:clamp(14px,2.4vw,36px);top:112px;z-index:9;
   font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
   color:var(--dim);background:rgba(5,5,6,.55);border:1px solid rgba(255,255,255,.2);
   padding:6px 9px;transition:color .3s,border-color .3s;
@@ -171,7 +157,7 @@ body.loaded #stage.open{clip-path:none;transition:none} /* release containment a
 
 /* Plain-version arrow: only joins the frame on the Contact scene */
 .plain-arrow{
-  position:fixed;left:50%;bottom:max(24px, env(safe-area-inset-bottom));
+  position:fixed;left:50%;bottom:max(24px, env(safe-area-inset-bottom), 18vh);
   transform:translateX(-50%);z-index:6;
   display:flex;flex-direction:column;align-items:center;gap:9px;
   background:none;border:0;padding:0;color:var(--dim);cursor:pointer;
@@ -186,10 +172,17 @@ body.loaded #stage.open{clip-path:none;transition:none} /* release containment a
   transition:border-color .3s,transform .3s;
 }
 .plain-arrow:hover .ring,.plain-arrow:focus-visible .ring{border-color:var(--accent);transform:scale(1.06)}
-.plain-arrow svg{width:18px;height:18px;display:block;animation:arrowBob 2s ease-in-out infinite}
+.plain-arrow svg{width:18px;height:18px;display:block}
 .plain-arrow .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase}
-@keyframes arrowBob{0%,100%{transform:translateY(-1px)}50%{transform:translateY(4px)}}
-.plain-arrow:focus-visible{outline:none}
+
+/* Chevron bounce keyframes (reduced-motion-friendly: no animation) */
+@keyframeschevronBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.plain-arrow .chevron{
+  width:0;height:0;border-left:6px solid var(--dim);border-right:6px solid transparent;border-top:6px solid transparent;border-bottom:6px solid transparent;
+  margin-top:2px;transition:transform .4s ease;
+}
+.plain-arrow.on .chevron{transform:translateY(-4px)}
+@media (prefers-reduced-motion:reduce){.plain-arrow .chevron{animation:none;transform:translateY(0)}}
 
 /* Performance note + opt-in debug panel */
 #perf-note{
@@ -256,23 +249,25 @@ body.cur-hot .cur-dot{background:#fff}
   margin-bottom:clamp(14px,2.6vh,30px);
 }
 .slide h2 em{font-style:italic;color:var(--scene-accent)}
-.word{display:inline-block;white-space:nowrap}
+/* Portrait photo in Contact scene (replaces orb) */
+#portrait{position:fixed;inset:auto;width:clamp(150px,26vh,260px);aspect-ratio:1;left:50%;transform:translateX(-50%);border-radius:50%;object-fit:cover;object-position:center 30%;pointer-events:auto;transition:opacity .3s,transform .3s;}
+#portrait img{display:block;width:100%;height:100%;border-radius:inherit}
 .lt{
   display:inline-block;opacity:0;transform:translateY(50px);
-  transition:opacity .8s ease,transform .9s cubic-bezier(.22,1,.36,1);
+  transition:opacity 1.4s cubic-bezier(.22,1,.36,1),transform 1.4s cubic-bezier(.22,1,.36,1);
 }
 .slide.on .lt{opacity:1;transform:translateY(0)}
 .slide.entering .lt{will-change:transform,opacity}
 .slide-body{
   max-width:56ch;font-size:clamp(14px,1.15vw,17px);line-height:1.7;color:#cfcdc3;
-  opacity:0;transform:translateY(18px);transition:opacity .7s ease .25s,transform .7s ease .25s;
+  opacity:0;transform:translateY(18px);transition:opacity 1s ease .5s,transform 1s ease .5s;
 }
 .slide.on .slide-body{opacity:1;transform:none}
 .slide[data-side="center"] .slide-body{margin-inline:auto}
 .slide-stack{
   margin-top:clamp(12px,2vh,20px);font-family:var(--mono);font-size:11px;letter-spacing:.16em;
   text-transform:uppercase;color:var(--dim);
-  opacity:0;transition:opacity .7s ease .4s;
+  opacity:0;transition:opacity .7s ease .8s;
 }
 .slide.on .slide-stack{opacity:1}
 .slide-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:clamp(12px,2vh,20px)}
@@ -280,15 +275,15 @@ body.cur-hot .cur-dot{background:#fff}
   font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
   border:1px solid color-mix(in srgb,var(--scene-accent) 55%,transparent);
   color:var(--scene-accent);padding:6px 12px;border-radius:999px;
-  opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease;
+  opacity:0;transform:translateY(10px);transition:opacity .7s ease .65s,transform .7s ease .65s;
 }
 .slide.on .slide-chips span{opacity:1;transform:none}
-.slide.on .slide-chips span:nth-child(2){transition-delay:.12s}
-.slide.on .slide-chips span:nth-child(3){transition-delay:.24s}
+.slide.on .slide-chips span:nth-child(2){transition-delay:.75s}
+.slide.on .slide-chips span:nth-child(3){transition-delay:.85s}
 .slide-links{
   display:flex;gap:clamp(16px,2vw,30px);margin-top:clamp(18px,3vh,32px);
   font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
-  opacity:0;transition:opacity .7s ease .5s;
+  opacity:0;transition:opacity .65s ease .95s;
 }
 .slide.on .slide-links{opacity:1}
 .slide-links a{position:relative;padding-bottom:5px;color:var(--ink)}
@@ -342,6 +337,10 @@ body.loaded .slide.on .ticker-track{animation-play-state:running}
 .cipher small{display:block;margin-top:8px;font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
 
 /* contact slide ---------------------------------------------------------- */
+@media(min-width:768px){
+  /* Leave the upper half free for the orb; the orb + text read as one group. */
+  .slide[data-scene="8"]{top:65%}
+}
 .contact-title{
   font-size:clamp(46px,8.2vw,158px)!important;line-height:.98!important;
 }
@@ -364,6 +363,19 @@ body.loaded .slide.on .ticker-track{animation-play-state:running}
 .slide.on .socials{opacity:1}
 .socials a{color:var(--dim);transition:color .3s}
 .socials a:hover,.socials a:focus-visible{color:var(--accent)}
+.contact-links{
+  display:flex;justify-content:center;flex-wrap:wrap;gap:18px;margin-top:14px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  opacity:0;transition:opacity .7s ease .7s;
+}
+.slide.on .contact-links{opacity:1}
+.contact-links a,.contact-links button{
+  color:var(--dim);background:none;border:0;border-bottom:1px solid rgba(255,255,255,.3);
+  padding:0 0 3px;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;
+  transition:color .3s,border-color .3s;
+}
+.contact-links a:hover,.contact-links a:focus-visible,
+.contact-links button:hover,.contact-links button:focus-visible{color:var(--accent);border-color:var(--accent)}
 
 /* orbiting skill labels (scene 07) -------------------------------------- */
 #orbit{position:absolute;inset:0;z-index:2;opacity:0;transition:opacity .6s ease}
@@ -381,6 +393,7 @@ body.loaded .slide.on .ticker-track{animation-play-state:running}
 #scroll-space{height:1200vh;pointer-events:none}
 #plain{
   position:relative;z-index:4;background:#060607;color:var(--ink);
+  margin-top:-14vh;
   border-top:1px solid rgba(255,255,255,.14);
   padding:clamp(60px,10vh,120px) clamp(20px,6vw,80px) 80px;
 }
@@ -412,7 +425,8 @@ body.plain .site-head{background:linear-gradient(#060607f7,#060607ef 70%,#060607
 .plain-card .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .plain-card .ph img.broken{display:none}
 .plain-card .ph img:not([src]){display:none}
-.plain-card .ph span{position:relative;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.85);text-align:center;padding:0 12px}
+.plain-card .ph span{position:relative;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.85);text-align:center;padding:0 12px;display:none}
+.plain-card .ph.img-failed span{display:block}
 .plain-card .tagline{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
 .plain-card p{font-size:15px;line-height:1.65}
 .plain-card .stack{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-top:12px}
@@ -439,8 +453,8 @@ body.plain .site-head{background:linear-gradient(#060607f7,#060607ef 70%,#060607
   .contact-title{font-size:clamp(44px,13vw,72px)!important}
   .slide-body{max-width:none;font-size:15px}
   .progress{display:none}          /* keep the frame calm on small screens */
-  .skip{top:90px;font-size:9px;background:#050506db}
-  .lite-toggle{top:124px;font-size:9px}
+  .skip{top:90px;font-size:9px;background:#050506db;z-index:9}
+  .lite-toggle{top:124px;font-size:9px;z-index:9}
   /* Leave the fixed back/lite controls a clear band above the readable page. */
   #plain{padding-top:172px}
   .cipher{max-width:none}
@@ -472,7 +486,6 @@ body:not(.film-ready) :is(#preloader,#stage,.skip,.cur-dot,.cur-ring,#scroll-spa
 body:not(.film-ready){min-height:0}
 body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
 #plain :is(h1,h2,.plain-card){scroll-margin-top:100px}
-.slide{max-height:calc(100dvh - 172px);overflow:auto;scrollbar-width:thin}
 .slide[data-scene="6"]{width:min(70vw,1000px)}
 .slide[data-scene="6"] h2{font-size:clamp(34px,5.6vw,76px)}
 .slide[data-scene="6"] .slide-body{max-width:72ch}
@@ -482,6 +495,11 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
   .xp-entry p{line-height:1.45}
 }
 @media(min-width:768px) and (max-height:800px){
+  .slide[data-scene="6"] h2{font-size:clamp(34px,4.2vw,54px);margin-bottom:12px}
+  .slide[data-scene="6"] .slide-label{margin-bottom:10px}
+  .slide[data-scene="6"] .slide-body{font-size:13.5px;line-height:1.5}
+  .slide[data-scene="6"] .xp-entry{padding:8px 0;gap:12px}
+  .slide[data-scene="6"] .xp-entry p{line-height:1.45}
   .slide[data-scene="7"] h2{font-size:clamp(48px,4.6vw,70px)}
 }
 .plain-card .ph img{z-index:1}
@@ -491,12 +509,11 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
   .head-actions .btn:not(.solid){display:block}
   .btn{padding:7px 10px;font-size:10px}
   .head-nav{display:flex;order:1;width:100%;justify-content:space-between;gap:5px}
-  .slide{max-height:calc(100dvh - 186px)}
   .slide:not([data-scene="6"]):not([data-scene="8"]){
-    top:max(43dvh,135px);transform:none;max-height:calc(100dvh - max(43dvh,135px) - 12px)
+    top:max(43dvh,135px);transform:none
   }
   .slide[data-scene="6"],.slide[data-scene="8"]{
-    top:120px;transform:none;max-height:calc(100dvh - 132px)
+    top:120px;transform:none
   }
   .slide:is([data-scene="2"],[data-scene="7"]) h2{font-size:36px;margin-bottom:12px}
   .slide:is([data-scene="2"],[data-scene="7"]) .slide-body{font-size:14px;line-height:1.42}
@@ -531,6 +548,7 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
      ====================================================================== -->
 <header class="site-head">
   <a class="brand" href="#top" data-hover>Abhishek <em>Dhautre</em></a>
+</header>
   <nav class="head-nav" aria-label="Scenes">
     <a href="#plain-work" data-scene="1" data-hover>Work</a>
     <a href="#plain-xp" data-scene="6" data-hover>Experience</a>
@@ -538,8 +556,8 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
     <a href="#plain-contact" data-scene="8" data-hover>Contact</a>
   </nav>
   <div class="head-actions">
-    <a class="btn" href="/Abhishek_Dhautre_Resume.pdf" download="Abhishek_Dhautre_Resume.pdf" rel="noopener" data-hover>Resume</a>
-    <a class="btn solid" href="mailto:abhidhautre@gmail.com" data-hover>Let's talk</a>
+    <a class="btn" href="/Abhishek_Dhautre_Resume.pdf" target="_blank" rel="noopener" data-hover>Resume</a>
+    <a class="btn solid" id="lets-talk" href="#plain-contact" data-hover>Let's talk</a>
   </div>
 </header>
 
@@ -549,13 +567,12 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
 <div id="stage">
   <canvas id="gl" aria-hidden="true"></canvas>
 
-  <div class="progress" id="progress" aria-hidden="true"></div>
-
   <button class="plain-arrow hit" id="plain-arrow" type="button" aria-label="See the plain version of this site">
     <span class="ring" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </span>
-    <span class="lbl">Plain version</span>
+    <span class="chevron" aria-hidden="true"></span>
+    <span class="lbl">KEEP SCROLLING · PROJECTS, EXPERIENCE &amp; MORE</span>
   </button>
 
   <!-- orbiting skill labels (scene 07) -->
@@ -703,6 +720,10 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
     <p class="slide-label">08 / Contact</p>
     <h2 class="contact-title" data-split>Let's make something.</h2>
     <a class="mailbtn hit" id="mailbtn" href="mailto:abhidhautre@gmail.com" data-hover>abhidhautre@gmail.com <span aria-hidden="true">↗</span></a>
+    <div class="contact-links">
+      <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=abhidhautre@gmail.com" target="_blank" rel="noopener noreferrer" data-hover>Open in Gmail</a>
+      <button type="button" id="copy-email" data-hover>Copy email</button>
+    </div>
     <nav class="socials" aria-label="Profiles">
       <a href="https://github.com/AbhiDhautre" target="_blank" rel="noopener noreferrer" data-hover>GitHub</a>
       <a href="https://www.linkedin.com/in/abhishek-dhautre" target="_blank" rel="noopener noreferrer" data-hover>LinkedIn</a>
@@ -711,6 +732,9 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
       <a href="https://leetcode.com/u/Abhi_Dhautre/" target="_blank" rel="noopener noreferrer" data-hover>LeetCode</a>
       <a href="https://open.spotify.com/user/qhxmcwzsm8sbx8ac4r6x3oyj0?si=9f20b1b14c5f4958" target="_blank" rel="noopener noreferrer" data-hover>Spotify</a>
     </nav>
+    <div id="portrait" class="hit" style="pointer-events:none; opacity:0; transition:opacity .3s,transform .3s;">
+      <img src="/img/portrait.jpg" alt="Abhishek Dhautre" width="800" height="800" loading="lazy" style="display:none;border-radius:50%;object-fit:cover;object-position:center 30%;width:100%;height:100%;">
+    </div>
   </article>
 </div><!-- /#stage -->
 
@@ -740,7 +764,8 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
       <p class="plain-lead">I'm Abhishek, a full-stack and mobile developer who enjoys turning ideas into practical products from interface and backend integration to databases and deployment.</p>
       <p class="plain-meta">Open to software development opportunities</p>
       <div class="plain-socials">
-        <a href="/Abhishek_Dhautre_Resume.pdf" download="Abhishek_Dhautre_Resume.pdf" rel="noopener">Resume</a>
+        <a href="/Abhishek_Dhautre_Resume.pdf" target="_blank" rel="noopener">Resume</a>
+        <a href="/Abhishek_Dhautre_Resume.pdf" download="Abhishek_Dhautre_Resume.pdf">Download PDF</a>
         <a href="mailto:abhidhautre@gmail.com">abhidhautre@gmail.com</a>
       </div>
     </section>
@@ -752,7 +777,7 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
 
         <article class="plain-card" id="project-skillcircle">
           <div class="ph" style="background:linear-gradient(135deg,#17102b,#7c4dff 160%)">
-            <img data-src="./img/skillcircle.png" alt="Skill Circle project screenshot" loading="lazy" onerror="this.classList.add('broken')">
+            <img data-src="/img/skillcircle.png" alt="Skill Circle project screenshot" loading="lazy" onerror="this.classList.add('broken')">
             <span>Skill Circle — screenshot pending</span>
           </div>
           <p class="tagline">Web platform · Best Project Award</p>
@@ -881,17 +906,15 @@ body:not(.film-ready),body:not(.film-ready) a{cursor:auto}
   </div>
 </main>
 
-<!-- Ask Next.js once which screenshots are available; keep gradients otherwise. -->
+<!-- Load plain-card screenshots directly; show placeholder only on error. -->
 <script>
-const availableScreenshots = fetch('/index.html', {method:'HEAD'})
-  .then(response => response.headers.get('X-Project-Screenshots'))
-  .then(list => new Set((list || '').split(',').map(name => `/img/${name}.png`)))
-  .catch(() => new Set());
-availableScreenshots.then(paths => {
-  for (const image of document.querySelectorAll('img[data-src]')){
-    if (paths.has(image.dataset.src)) image.src = image.dataset.src;
+(function(){
+  for (const img of document.querySelectorAll('img[data-src]')){
+    img.addEventListener('load', () => img.closest('.ph')?.classList.add('has-img'), { once: true });
+    img.addEventListener('error', () => img.closest('.ph')?.classList.add('img-failed'), { once: true });
+    img.src = img.dataset.src;
   }
-});
+})();
 </script>
 
 <!-- Three.js r0.160 from unpkg (ES module importmap — no build step) -->
@@ -911,11 +934,10 @@ import * as THREE from 'three';
 
 /* ========================== 01 — CONSTANTS ============================== */
 const EMAIL    = 'abhidhautre@gmail.com';
-const LERP_SCROLL = 0.07;               // scroll smoothing  (spec)
-const LERP_LOOK   = 0.2;                // look-target smoothing (spec)
-const LERP_CAM    = 0.12;               // camera follow, max one extra layer
-const LERP_MOUSE  = 0.05;               // mouse smoothing  (spec)
-const LERP_RING   = 0.2;                // outer cursor ring (spec)
+/* One smoothing stage, frame-rate independent: k = 1 - exp(-rate * dt). */
+const SMOOTH_SCROLL = 4.5, SMOOTH_LOOK = 6, SMOOTH_TINT = 2.2;
+const SMOOTH_SCREEN = 3, SMOOTH_POINTER = 4, SMOOTH_RING = 14;
+const SMOOTH_ORB = 8;
 const RING_R = 7.5, SCREEN_W = 4.0, SCREEN_H = 2.5, CAM_R = 3.2;
 const SPARK_COUNT_FULL = 300, SPARK_COUNT_MOBILE = 120;
 const DPR_FULL = 1.5, DPR_MOBILE = 1.25;
@@ -996,6 +1018,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 function splitLetters(el){
   const text = el.textContent.trim();
   el.textContent = '';
+  const letters = text.replace(/ /g, '').length;
+  const stagger = Math.min(0.06, 0.9 / Math.max(1, letters));
   let i = 0;
   text.split(' ').forEach((word, wi, arr) => {
     const w = document.createElement('span');
@@ -1004,7 +1028,10 @@ function splitLetters(el){
       const s = document.createElement('span');
       s.className = 'lt';
       s.textContent = ch;
-      s.style.transitionDelay = (i * 0.035) + 's';   // 0.035s stagger (spec)
+      const delay = i * stagger;
+      s.style.transitionDelay = delay.toFixed(3) + 's';
+      /* Shorter fades for the last letters so the whole slide finishes by 1.55s. */
+      s.style.transitionDuration = Math.min(1.4, Math.max(0.3, 1.55 - delay)).toFixed(3) + 's';
       w.appendChild(s);
       i++;
     }
@@ -1085,27 +1112,201 @@ if (!coarse){
 /* ============================ 05 — SCROLL ============================== */
 const scrollSpace = $('#scroll-space');
 let maxScroll = 1, targetP = 0, smoothP = 0, velAbs = 0, lastTargetP = 0, runway = 1;
+const restY = SCENES.map(() => 0);
 
 function measure(){
   runway = scrollSpace.offsetHeight;
   maxScroll = Math.max(1, runway - innerHeight);
+  SCENES.forEach((s, i) => { restY[i] = ((s.start + s.end) / 2) * maxScroll; });
 }
-function onScroll(){ targetP = clamp(scrollY / maxScroll, 0, 1); }
+function nearestScene(y){
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < restY.length; i++){
+    const d = Math.abs(y - restY[i]);
+    if (d < bestD){ bestD = d; best = i; }
+  }
+  return best;
+}
+
+/* ---- intent snap: settle each scroll gesture on a scene rest point ---- */
+const SETTLE_IDLE = 160;
+let gestureActive = false, gestureStartY = 0, startIdx = 0;
+let lastScrollAt = 0, lastInputAt = 0, settleTimer = 0;
+let fingerDown = false, tween = null, suppressGestureUntil = 0;
+let userIntent = false;
+
+const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+function cancelTween(){
+  if (!tween) return;
+  cancelAnimationFrame(tween.raf);
+  tween = null;
+  suppressGestureUntil = performance.now() + 180;
+}
+function plainTop(){
+  return document.getElementById('plain').getBoundingClientRect().top + scrollY;
+}
+
+function tweenTo(y, opts = {}){
+  const docMax = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+  /* If target is "plain-top", scroll to the plain version's top */
+  if (opts.plainTop){
+    y = plainTop();
+  }
+  y = clamp(y, 0, docMax);
+  cancelTween();
+  clearTimeout(settleTimer);
+  gestureActive = false;
+  const from = scrollY;
+  const dist = Math.abs(y - from);
+  if (dist < 1) return;
+  /* 1100–1500 ms, longer for longer distances; plain scroll uses 1.2s */
+  const dur = opts.plainTop ? 1200 : 1100 + clamp(dist / maxScroll, 0, 1) * 400;
+  const state = { raf: 0 };
+  tween = state;
+  const t0 = performance.now();
+  const step = now => {
+    if (tween !== state) return;
+    const p = clamp((now - t0) / dur, 0, 1);
+    scrollTo(0, from + (y - from) * easeInOutCubic(p));
+    if (p < 1){
+      state.raf = requestAnimationFrame(step);
+    } else {
+      tween = null;
+      suppressGestureUntil = performance.now() + 180;
+    }
+  };
+  state.raf = requestAnimationFrame(step);
+}
+
+function startGesture(){
+  gestureStartY = scrollY;
+  startIdx = nearestScene(scrollY);
+  gestureActive = true;
+}
+
+function settle(){
+  if (!gestureActive || tween) return;
+  if (fingerDown || performance.now() - lastScrollAt < SETTLE_IDLE - 10){
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, SETTLE_IDLE);
+    return;
+  }
+  gestureActive = false;
+  const y = scrollY;
+  /* From the Contact rest point, flow naturally into the plain version. */
+  if (y >= restY[8] - 2 || y >= runway - 2) return;
+  /* Measure from the scene rest the gesture started at, not from the raw
+     scroll sample: some browsers apply the first notch before the input event. */
+  const delta = y - restY[startIdx];
+  let target = startIdx;
+  if (Math.abs(delta) < 0.012 * maxScroll){
+    target = startIdx;
+  } else if (delta > 0){
+    target = 8;
+    for (let i = startIdx + 1; i <= 8; i++){
+      if (restY[i] >= y - 0.02 * maxScroll){ target = i; break; }
+    }
+  } else {
+    target = 0;
+    for (let i = startIdx - 1; i >= 0; i--){
+      if (restY[i] <= y + 0.02 * maxScroll){ target = i; break; }
+    }
+  }
+  target = clamp(target, 0, 8);
+  if (DEBUG) window.__gesture = { phase:'settle', y, start:gestureStartY, startIdx, delta, target, deadzone:0.012 * maxScroll };
+  if (Math.abs(scrollY - restY[target]) > 1) tweenTo(restY[target]);
+}
+
+function onScroll(){
+  targetP = clamp(scrollY / maxScroll, 0, 1);
+  if (tween || !userIntent) return;             // ignore the tween's own scroll events
+  const now = performance.now();
+  if (now < suppressGestureUntil) return;
+  if (!gestureActive || now - lastScrollAt > SETTLE_IDLE) startGesture();
+  lastScrollAt = now;
+  if (DEBUG) window.__gesture = { phase:'scroll', y:scrollY, start:gestureStartY, startIdx, active:gestureActive };
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(settle, SETTLE_IDLE);
+}
+
+function noteInput(){
+  userIntent = true;
+  if (tween) cancelTween();
+  suppressGestureUntil = 0;
+  const now = performance.now();
+  /* Capture the pre-scroll position: one wheel notch can jump the page in a single event. */
+  if (!gestureActive || now - lastInputAt > SETTLE_IDLE) startGesture();
+  lastInputAt = now;
+  lastScrollAt = now;
+  if (DEBUG) window.__gesture = { phase:'input', y:scrollY, start:gestureStartY, startIdx, active:gestureActive };
+}
+addEventListener('wheel', noteInput, { passive: true });
+addEventListener('touchstart', () => { fingerDown = true; noteInput(); }, { passive: true });
+addEventListener('touchend', () => {
+  fingerDown = false;
+  if (gestureActive && !tween){
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, SETTLE_IDLE);
+  }
+}, { passive: true });
+addEventListener('touchcancel', () => { fingerDown = false; }, { passive: true });
+addEventListener('pointerdown', noteInput, { passive: true });
 addEventListener('scroll', onScroll, { passive: true });
+if ('onscrollend' in window) addEventListener('scrollend', () => { if (!tween) settle(); }, { passive: true });
+
+/* Keyboard: only when the page body itself has focus, never inside inputs. */
+addEventListener('keydown', e => {
+  const ae = document.activeElement;
+  const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' ||
+    ae.tagName === 'SELECT' || ae.isContentEditable);
+  if (typing) return;
+  const navKey = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' ||
+    e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home' || e.key === 'End';
+  const bodyFocus = !ae || ae === document.body;
+  if (navKey && bodyFocus){
+    e.preventDefault();
+    userIntent = true;
+    cancelTween();
+    if (e.key === 'Home'){ tweenTo(0); return; }
+    if (e.key === 'End'){ scrollTo(0, document.body.scrollHeight); return; }
+    /* If on Contact scene (scene 8), scrolling down goes to plain version top */
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' '){
+      if (scrollY >= restY[8] - 2){
+        tweenTo(0, { plainTop: true });
+      } else {
+        tweenTo(restY[clamp(nearestScene(scrollY) + 1, 0, 8)]);
+      }
+      return;
+    }
+    /* If on plain version, scrolling up goes back to scene 8 rest position */
+    if (e.key === 'ArrowUp' || e.key === 'PageUp'){
+      if (scrollY >= plainTop() - 2){
+        tweenTo(restY[8]);
+      } else {
+        tweenTo(restY[clamp(nearestScene(scrollY) - 1, 0, 8)]);
+      }
+      return;
+    }
+  }
+  if (tween) cancelTween();
+});
+
 measure(); onScroll();
 
 /* ======================= 06 — SLIDES / PROGRESS ================== */
 const slides = $$('.slide');
+const contactSlideEl = $('.slide[data-scene="8"]');
+let contactLabelTop = 0, contactSocialsBottom = 0;
+function measureContactAnchors(){
+  if (!contactSlideEl) return;
+  const label = contactSlideEl.querySelector('.slide-label');
+  const socials = contactSlideEl.querySelector('.socials');
+  if (label) contactLabelTop = label.getBoundingClientRect().top;
+  if (socials) contactSocialsBottom = socials.getBoundingClientRect().bottom;
+}
 const slideWriteCache = slides.map(() => ({ opacity: null, on: null, pointer: null, visibility: null }));
 slides.forEach(s => { s.style.setProperty('--scene-accent', SCENES[+s.dataset.scene].accent); });
-
-const progressEl = $('#progress');
-SCENES.forEach((s, i) => {
-  const b = document.createElement('b');
-  b.title = `Scene ${String(i).padStart(2, '0')}`;
-  progressEl.appendChild(b);
-});
-const dashes = $$('b', progressEl);
 
 let activeScene = -1;
 
@@ -1117,13 +1318,9 @@ function updateSlides(p){
   if (sceneNow !== activeScene){
     activeScene = sceneNow;
     document.documentElement.style.setProperty('--scene-accent', SCENES[sceneNow].accent);
-
-    dashes.forEach((d, i) => {
-      d.classList.toggle('active', i === sceneNow);
-      d.classList.toggle('past', i < sceneNow);
-    });
     $('#orbit').classList.toggle('on', sceneNow === 7);
     plainArrow.classList.toggle('on', sceneNow === 8);
+    if (sceneNow === 8) measureContactAnchors();
     setMagnetic(sceneNow === 8);
   }
 
@@ -1132,8 +1329,8 @@ function updateSlides(p){
     const local = (p - sc.start) / (sc.end - sc.start);
     let w;
     if (i === 0) w = 1 - smoothstep(0.80, 0.97, local);          // hero from frame one
+    else if (i === SCENES.length - 1) w = smoothstep(0.03, 0.14, local); // Contact never fades out
     else w = Math.min(smoothstep(0.03, 0.14, local), 1 - smoothstep(0.84, 0.97, local));
-    if (i === SCENES.length - 1 && p >= 1) w = 0;                 // hand over to plain
     const on = w > 0.35;
     const st = slideWriteCache[i];
     const opacity = w.toFixed(3);
@@ -1162,21 +1359,31 @@ $$('.head-nav a').forEach(a => {
   a.addEventListener('click', e => {
     if (!document.body.classList.contains('film-ready')) return;
     e.preventDefault();
-    const i = +a.dataset.scene;
-    scrollTo({ top: (SCENES[i].start + SCENES[i].end) * 0.5 * maxScroll, behavior: REDUCED ? 'auto' : 'smooth' });
+    tweenTo(restY[+a.dataset.scene]);
   });
 });
-$('.brand').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }); });
+$('.brand').addEventListener('click', e => { e.preventDefault(); tweenTo(0); });
 
 const skip = $('#skip');
 skip.addEventListener('click', e => {
   e.preventDefault();
   const toPlain = !document.body.classList.contains('plain');
-  scrollTo({ top: toPlain ? $('#plain').offsetTop : 0, behavior: REDUCED ? 'auto' : 'smooth' });
+  tweenTo(toPlain ? $('#plain').offsetTop : 0);
 });
 const plainArrow = $('#plain-arrow');
 plainArrow.addEventListener('click', () => {
-  scrollTo({ top: $('#plain').offsetTop, behavior: REDUCED ? 'auto' : 'smooth' });
+  tweenTo($('#plain').offsetTop);
+});
+
+/* Header CTA: Contact scene in the film, contact section on the plain page. */
+$('#lets-talk').addEventListener('click', e => {
+  e.preventDefault();
+  if (document.body.classList.contains('plain')){
+    const el = $('#plain-contact');
+    tweenTo(el.getBoundingClientRect().top + scrollY - 96);
+  } else {
+    tweenTo(restY[8]);
+  }
 });
 function updateSkip(){
   const plain = scrollY >= runway - 4;
@@ -1217,6 +1424,30 @@ cIn.addEventListener('input', async () => {
     cOut.textContent = src ? out : '—';
     if (p < 1) cipherRAF = requestAnimationFrame(anim);
   })(performance.now());
+});
+
+/* ========================= 08b — COPY EMAIL ============================ */
+const copyEmailBtn = $('#copy-email');
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  ta.remove();
+  return ok;
+}
+copyEmailBtn.addEventListener('click', async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(EMAIL); ok = true; }
+  catch { ok = fallbackCopy(EMAIL); }
+  const original = copyEmailBtn.textContent;
+  copyEmailBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+  clearTimeout(copyEmailBtn._reset);
+  copyEmailBtn._reset = setTimeout(() => { copyEmailBtn.textContent = original; }, 1500);
 });
 
 /* ========================== 09 — MAGNETIC ============================== */
@@ -1377,8 +1608,8 @@ float cineSnoise(vec3 v){
 /* ---- CENTERPIECE: morphing liquid-chrome orb -------------------------- */
 const orbUniforms = {
   uTime: { value: 0 },
-  uAmp:  { value: REDUCED ? 0 : 0.05 },
-  uFreq: { value: 1.15 },
+  uAmp:  { value: REDUCED ? 0 : 0.03 },
+  uFreq: { value: 0.9 },
 };
 const orbGeo = new THREE.IcosahedronGeometry(1.6, lite ? ORB_DETAIL_LITE : (mobile ? ORB_DETAIL_MOBILE : ORB_DETAIL_FULL));
 const orbMat = new THREE.MeshPhysicalMaterial({
@@ -1583,13 +1814,31 @@ function screenTexture(def){
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  roundRect(g, 2, 2, W - 4, H - 4, R);
-  g.clip();
-  /* placeholder gradient first (image draws over it when it loads) */
   const grad = g.createLinearGradient(0, 0, W, H);
   grad.addColorStop(0, '#0a0a0d');
   grad.addColorStop(1, def.accent + 'cc');
-  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  const clipCard = () => {
+    g.save();
+    roundRect(g, 2, 2, W - 4, H - 4, R);
+    g.clip();
+  };
+  const paintBack = () => {
+    clipCard();
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    g.restore();
+  };
+  const paintEdge = () => {
+    g.save();
+    g.strokeStyle = def.accent;
+    g.lineWidth = 5;
+    g.shadowColor = def.accent; g.shadowBlur = 26;
+    roundRect(g, 4, 4, W - 8, H - 8, R);
+    g.stroke();
+    g.restore();
+  };
+
+  paintBack();
+  /* Placeholder copy lives only until the screenshot arrives. */
   g.fillStyle = 'rgba(255,255,255,.92)';
   g.font = '600 54px Outfit, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1597,23 +1846,25 @@ function screenTexture(def){
   g.font = '400 22px "JetBrains Mono", monospace';
   g.fillStyle = 'rgba(255,255,255,.6)';
   g.fillText('SCREENSHOT PENDING · /img/' + def.img.split('/').pop(), W / 2, H / 2 + 44);
-  const img = new Image();
-  img.onload = () => {
-    g.drawImage(img, 0, 0, W, H);
-    g.stroke();
-    tex.needsUpdate = true;
-  };
-  availableScreenshots.then(paths => { if (paths.has(def.img)) img.src = def.img; });
-  /* thin emissive edge (baked into the texture) */
-  g.strokeStyle = def.accent;
-  g.lineWidth = 5;
-  g.shadowColor = def.accent; g.shadowBlur = 26;
-  roundRect(g, 4, 4, W - 8, H - 8, R);
-  g.stroke();
-  g.shadowBlur = 0;
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+
+  const img = new Image();
+  img.onload = () => {
+    /* Repaint from scratch so transparent artwork never reveals the placeholder. */
+    paintBack();
+    clipCard();
+    const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+    g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    g.restore();
+    paintEdge();
+    tex.needsUpdate = true;
+  };
+  img.src = def.img;
+  paintEdge();
   return tex;
 }
 const screenMeshes = [];
@@ -1725,6 +1976,7 @@ const orbNDC = new THREE.Vector3();
 const camUp = new THREE.Vector3();
 const screenCenter = new THREE.Vector3(), facing = new THREE.Vector3(), toCamera = new THREE.Vector3();
 const screenCorner = new THREE.Vector3(), orbLimb = new THREE.Vector3();
+const orbAim = new THREE.Vector3(), orbProbe = new THREE.Vector3(), orbProbe2 = new THREE.Vector3();
 
 // Check all four corners in projected space so a wide card cannot clip the orb.
 function clearOfHeroOrb(mesh, radius){
@@ -1743,17 +1995,15 @@ function clearOfHeroOrb(mesh, radius){
 }
 
 const framing = [-0.23,0.5,-0.5,0.5,-0.5,0.5,-0.66,0.55,0,0];
-function updateCamera(p){
+function updateCamera(p, dt){
   const seg = Math.min(8, Math.floor(p * 9));
   const f = clamp(p * 9 - seg, 0, 1);
   const travel = REDUCED ? 0 : smoothstep(0.82, 1, f);
   const pathStep = seg === 0 ? travel * 2 : seg + 1 + travel;
   camPath.getPoint(pathStep / (WAYPOINTS.length - 1), camPos);
   if (!REDUCED){ camPos.x += smx * 0.18; camPos.y += smy * 0.12; }
-  // At most one light follow layer on top of the scroll smoothing above;
-  // reduced motion snaps so nothing trails.
-  if (REDUCED) camera.position.copy(camPos);
-  else camera.position.lerp(camPos, LERP_CAM);
+  /* Camera position comes straight from the single smoothed scroll value. */
+  camera.position.copy(camPos);
   const isProject = i => i >= 1 && i <= 5 ? 1 : 0;
   const weight = lerp(isProject(seg), isProject(seg+1), travel);
   const halfHeight = (RING_R - CAM_R) * Math.tan(THREE.MathUtils.degToRad(25));
@@ -1772,7 +2022,7 @@ function updateCamera(p){
   lookB.copy(LOOKS[Math.min(9, seg + 1)]);
   lookA.lerp(lookB, seg === 0 ? smoothstep(0.5, 1, travel) : travel);
   if (REDUCED) lookSm.copy(lookA);
-  else lookSm.lerp(lookA, LERP_LOOK);
+  else lookSm.lerp(lookA, 1 - Math.exp(-dt * SMOOTH_LOOK));
   camera.lookAt(lookSm);
   camera.updateMatrixWorld();
 }
@@ -1827,85 +2077,134 @@ function updateDebug(now, avgMs, sceneIdx){
 }
 
 function frame(now){
-  raf = requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  if (hidden) return;                                    // paused when tab hidden (spec)
-  if (!REDUCED) elapsed += dt;
+  try{
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (hidden) return;                                    // paused when tab hidden (spec)
+    if (!REDUCED) elapsed += dt;
 
-  /* rolling 60-frame average */
-  frameSamples.push(dt * 1000);
-  if (frameSamples.length > 60) frameSamples.shift();
-  const avgMs = frameSamples.reduce((a, b) => a + b, 0) / frameSamples.length;
+    /* rolling 60-frame average */
+    frameSamples.push(dt * 1000);
+    if (frameSamples.length > 60) frameSamples.shift();
+    const avgMs = frameSamples.reduce((a, b) => a + b, 0) / frameSamples.length;
 
-  /* Auto-lite: 4s of genuinely slow frames once the film is running. */
-  if (filmStarted && !lite && !REDUCED && !liteOptOut && !liteAutoTried){
-    if (avgMs > 24){
-      if (!slowSince) slowSince = now;
-      else if (now - slowSince > 4000){
-        liteAutoTried = true;
-        setLite(true, false);
-        perfNote.classList.add('on');
-        setTimeout(() => perfNote.classList.remove('on'), 6500);
-      }
+    /* Auto-lite: 4s of genuinely slow frames once the film is running. */
+    if (filmStarted && !lite && !REDUCED && !liteOptOut && !liteAutoTried){
+      if (avgMs > 24){
+        if (!slowSince) slowSince = now;
+        else if (now - slowSince > 4000){
+          liteAutoTried = true;
+          setLite(true, false);
+          perfNote.classList.add('on');
+          setTimeout(() => perfNote.classList.remove('on'), 6500);
+        }
+      } else slowSince = 0;
     } else slowSince = 0;
-  } else slowSince = 0;
 
-  /* adaptive resolution: rolling 60-frame average, change at most every 2s */
-  if (!lite && !DPR1 && frameSamples.length === 60 && now - qualityAt > 2000){
-    if (avgMs > 22 && qualityRatio > 1){
-      qualityRatio = Math.max(1, qualityRatio - 0.25);
-      applyQuality();
-      qualityAt = now; fastSince = 0; frameSamples.length = 0;
-    } else if (avgMs < 13){
-      if (!fastSince) fastSince = now;
-      else if (now - fastSince > 3000 && qualityRatio < dprCap() - 0.01){
-        qualityRatio = Math.min(dprCap(), qualityRatio + 0.25);
+    /* adaptive resolution: rolling 60-frame average, change at most every 2s */
+    if (!lite && !DPR1 && frameSamples.length === 60 && now - qualityAt > 2000){
+      if (avgMs > 22 && qualityRatio > 1){
+        qualityRatio = Math.max(1, qualityRatio - 0.25);
         applyQuality();
         qualityAt = now; fastSince = 0; frameSamples.length = 0;
-      }
-    } else fastSince = 0;
+      } else if (avgMs < 13){
+        if (!fastSince) fastSince = now;
+        else if (now - fastSince > 3000 && qualityRatio < dprCap() - 0.01){
+          qualityRatio = Math.min(dprCap(), qualityRatio + 0.25);
+          applyQuality();
+          qualityAt = now; fastSince = 0; frameSamples.length = 0;
+        }
+      } else fastSince = 0;
+    }
+
+    /* one smoothing stage, frame-rate independent */
+    const kScroll = REDUCED ? 1 : 1 - Math.exp(-dt * SMOOTH_SCROLL);
+    smoothP += (targetP - smoothP) * kScroll;
+    const rawVel = Math.abs(targetP - lastTargetP);
+    lastTargetP = targetP;
+    velAbs += (rawVel - velAbs) * (1 - Math.exp(-dt * 5));
+    const kPointer = REDUCED ? 1 : 1 - Math.exp(-dt * SMOOTH_POINTER);
+    smx += ((mx / innerWidth) * 2 - 1 - smx) * kPointer;
+    smy += (-(my / innerHeight) * 2 + 1 - smy) * kPointer;
+
+    /* cursor: dot snaps, outer ring is its own fast exponential follow */
+    if (!coarse){
+      curDot.style.transform = `translate(${mx}px,${my}px)`;
+      const kRing = REDUCED ? 1 : 1 - Math.exp(-dt * SMOOTH_RING);
+      rx += (mx - rx) * kRing; ry += (my - ry) * kRing;
+      curRing.style.transform = `translate(${rx}px,${ry}px)`;
+    }
+
+    if (!NODOM) updateSlides(smoothP);
+    updateSkip();
+    if (scrollY >= runway) return;
+
+    /* ---- WebGL updates ---- */
+    const sceneIdx = Math.min(8, Math.floor(smoothP * 9 + 1e-4));
+    updateCamera(smoothP, dt);
+
+    /* Contact: place the orb by its measured text anchors.
+       Desktop: centred above the label with clear space; mobile: below the socials. */
+    const contactOrb = sceneIdx === 8;
+    let orbTX = 0, orbTY = 0, orbTS = 1;
+    if (contactOrb){
+      const compact = innerHeight <= 760 && innerWidth <= 1440;
+      const diamPx = innerHeight * (mobile ? 0.20 : compact ? 0.20 : 0.26);
+      const radiusPx = diamPx / 2;
+      const gapPx = 60;
+    const centerPx = mobile
+      ? contactSocialsBottom + gapPx + radiusPx
+      : contactLabelTop - gapPx - radiusPx;
+    const ndcY = 1 - (centerPx / innerHeight) * 2;
+    /* Unproject that screen point onto the orb's z = 0 plane. */
+    orbAim.set(0, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
+    if (Math.abs(orbAim.z) > 1e-4){
+      const tHit = -camera.position.z / orbAim.z;
+      orbTX = camera.position.x + orbAim.x * tHit;
+      orbTY = camera.position.y + orbAim.y * tHit;
+      camera.updateMatrixWorld();
+      camUp.setFromMatrixColumn(camera.matrixWorld, 1);
+      orbProbe.set(orbTX, orbTY, 0).project(camera);
+      orbProbe2.set(orbTX, orbTY, 0).add(camUp).project(camera);
+      const perWorld = Math.abs(orbProbe2.y - orbProbe.y);
+      const wantRadiusNdc = (radiusPx / innerHeight) * 2;
+      if (perWorld > 1e-6) orbTS = wantRadiusNdc / (perWorld * 1.6);
+    }
   }
+  /* Contact scene weight: 0 at start of scene 8, 1 at end */
+  const contactWeight = sceneIdx === 8 ? clamp((smoothP * 9 - 7) / 2, 0, 1) : 0;
 
-  /* smoothing */
-  const k = REDUCED ? 1 : 1 - (1 - LERP_SCROLL) ** (dt * 60);
-  smoothP += (targetP - smoothP) * k;
-  const rawVel = Math.abs(targetP - lastTargetP);
-  lastTargetP = targetP;
-  velAbs += (rawVel - velAbs) * 0.08;
-  smx += ((mx / innerWidth) * 2 - 1 - smx) * LERP_MOUSE;
-  smy += (-(my / innerHeight) * 2 + 1 - smy) * LERP_MOUSE;
-
-  /* cursor: dot snaps, outer ring lerps (spec) */
-  if (!coarse){
-    curDot.style.transform = `translate(${mx}px,${my}px)`;
-    rx = lerp(rx, mx, LERP_RING); ry = lerp(ry, my, LERP_RING);
-    curRing.style.transform = `translate(${rx}px,${ry}px)`;
+  const orbEase = REDUCED ? 1 : 1 - Math.exp(-dt * SMOOTH_ORB);
+  orbGroup.position.x += (orbTX - orbGroup.position.x) * orbEase;
+  orbGroup.position.y += (orbTY - orbGroup.position.y) * orbEase;
+  orbGroup.scale.setScalar(orbGroup.scale.x + ((1 - contactWeight) - orbGroup.scale.x) * orbEase);
+  /* Fade orb out as contact weight rises (using material opacity, not DOM style) */
+  if (!REDUCED && !NOORB){
+    orbMat.opacity = 1 - contactWeight;
+    if (contactWeight >= 1){
+      orbGroup.visible = false;
+    } else {
+      orbGroup.visible = true;
+    }
+  } else {
+    /* Reduced or reduced-motion: keep orb fully visible */
+    orbMat.opacity = 1;
+    orbGroup.visible = true;
   }
-
-  if (!NODOM) updateSlides(smoothP);
-  updateSkip();
-  if (scrollY >= runway) return;
-
-  /* ---- WebGL updates ---- */
-  const sceneIdx = Math.min(8, Math.floor(smoothP * 9 + 1e-4));
-  updateCamera(smoothP);
-
-  /* Contact: float the orb clear of the heading, label and email button.
-     Desktop sits above the headline; mobile drops below the social row. */
-  const contactOrb = sceneIdx === 8;
-  const orbY = contactOrb ? (mobile ? -5.0 : 2.15) : 0;
-  const orbS = contactOrb ? (mobile ? 0.58 : 0.40) : 1;
-  const orbEase = REDUCED ? 1 : 0.1;
-  orbGroup.position.y += (orbY - orbGroup.position.y) * orbEase;
-  orbGroup.scale.setScalar(orbGroup.scale.x + (orbS - orbGroup.scale.x) * orbEase);
-  orbGroup.visible = !NOORB && !(mobile && sceneIdx === 6);
   orbGroup.updateMatrixWorld();
   orbNDC.setFromMatrixPosition(orbGroup.matrixWorld).project(camera);
   camUp.setFromMatrixColumn(camera.matrixWorld, 1);
   orbLimb.setFromMatrixPosition(orbGroup.matrixWorld)
     .addScaledVector(camUp, 1.6 * orbGroup.scale.x).project(camera);
   const heroClearance = Math.abs(orbLimb.y-orbNDC.y)*1.2;
+  if (DEBUG){
+    window.__orbScreen = {
+      cx: (orbNDC.x + 1) / 2 * innerWidth,
+      cy: (1 - orbNDC.y) / 2 * innerHeight,
+      r: Math.abs(orbLimb.y - orbNDC.y) / 2 * innerHeight,
+    };
+  }
   if (!REDUCED) orbUniforms.uTime.value = elapsed;
   if (!NOBG) bgUniforms.uTime.value = elapsed;
   bgUniforms.uScroll.value = smoothP;
@@ -1913,19 +2212,21 @@ function frame(now){
 
   /* tint migrates per scene */
   tintTgt.set(...TINTS[sceneIdx]);
-  tintCur.lerp(tintTgt, REDUCED ? 1 : 0.03);
+  const kTint = REDUCED ? 1 : 1 - Math.exp(-dt * SMOOTH_TINT);
+  tintCur.lerp(tintTgt, kTint);
   if (!NOBG) bgUniforms.uTint.value.copy(tintCur);
   if (lite) liteBgMat.color.copy(tintCur).multiplyScalar(0.28);
 
   /* orb: tilt toward pointer, amplitude rises near cursor + on fast scroll */
   if (!REDUCED){
-    orbGroup.rotation.y += ((smx * 0.45) - orbGroup.rotation.y) * 0.06;
-    orbGroup.rotation.x += ((-smy * 0.3) - orbGroup.rotation.x) * 0.06;
+    const kTilt = 1 - Math.exp(-dt * 4);
+    orbGroup.rotation.y += ((smx * 0.45) - orbGroup.rotation.y) * kTilt;
+    orbGroup.rotation.x += ((-smy * 0.3) - orbGroup.rotation.x) * kTilt;
   }
   if (!REDUCED){
     const dNDC = Math.hypot(orbNDC.x - smx, orbNDC.y - smy);
     const near = 1 - clamp(dNDC / 0.7, 0, 1);
-    orbUniforms.uAmp.value = 0.05 + near * 0.04 + Math.min(0.08, velAbs * 55);
+    orbUniforms.uAmp.value = 0.03 + near * 0.02 + Math.min(0.04, velAbs * 55);
   }
 
   /* screens: bob + tilt toward cursor, active screen bright */
@@ -1949,7 +2250,7 @@ function frame(now){
     }
     facing.set(0,0,1).applyQuaternion(m.quaternion);
     toCamera.subVectors(camera.position,m.position).normalize();
-    u.opacity += (target - u.opacity) * 0.06;
+    u.opacity += (target - u.opacity) * (REDUCED ? 1 : 1 - Math.exp(-dt * SMOOTH_SCREEN));
     m.material.opacity = u.opacity * smoothstep(0.15,0.5,facing.dot(toCamera));
     const r = u.refl;
     m.visible = m.material.opacity >= 0.02;
@@ -1989,7 +2290,9 @@ function applyViewport(){
   }
 }
 function onResize(){
+  cancelTween();
   measure(); onScroll();
+  measureContactAnchors();
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   // Mobile address bars fire resize dozens of times while scrolling. Wait for
@@ -2012,9 +2315,21 @@ scrollTo(0, 0);
 /* go */
 document.body.classList.add('film-ready');
 measure(); onScroll();
+measureContactAnchors();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureContactAnchors);
 applyLiteMode();
 syncLiteBtn();
 runPreloader();
+
+// Portrait preload: starts loading portrait.jpg early so it doesn't pop in at Contact
+(()=>{
+  const img = document.createElement('img');
+  img.src = '/img/portrait.jpg';
+  img.style = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
+  document.body.appendChild(img);
+  img.onload = () => { img.remove(); window.__portraitLoaded = true; };
+  img.onerror = () => { img.remove(); window.__portraitLoaded = false; };
+})();
 raf = requestAnimationFrame(frame);
 </script>
 </body>
