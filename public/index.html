@@ -29,6 +29,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+/*__film-boot: hide the plain fallback until the film module takes over, so a
+  reload never flashes the readable page before the film starts. The class is
+  revealed again by the startup catch, the __film-err reporter, or this timeout. */
+document.documentElement.classList.add('film-boot');
+setTimeout(function(){
+  if (!document.body || !document.body.classList.contains('film-ready')){
+    document.documentElement.classList.remove('film-boot');
+  }
+}, 6000);
+</script>
 
 <style>
 /* ===========================================================================
@@ -157,9 +168,9 @@ body.loaded #stage.open{clip-path:none;transition:none} /* release containment a
 
 /* Plain-version arrow: only joins the frame on the Contact scene */
 .plain-arrow{
-  position:fixed;left:50%;bottom:max(24px, env(safe-area-inset-bottom), 18vh);
+  position:fixed;left:50%;bottom:max(20px, env(safe-area-inset-bottom), 15vh);
   transform:translateX(-50%);z-index:6;
-  display:flex;flex-direction:column;align-items:center;gap:9px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
   background:none;border:0;padding:0;color:var(--dim);cursor:pointer;
   opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .35s ease,color .3s;
@@ -167,13 +178,13 @@ body.loaded #stage.open{clip-path:none;transition:none} /* release containment a
 .plain-arrow.on{opacity:1;visibility:visible;pointer-events:auto}
 #stage .plain-arrow:not(.on){pointer-events:none}
 .plain-arrow .ring{
-  width:46px;height:46px;border:1px solid rgba(255,255,255,.35);border-radius:50%;
+  width:38px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:50%;
   display:grid;place-items:center;background:rgba(5,5,6,.35);
   transition:border-color .3s,transform .3s;
 }
 .plain-arrow:hover .ring,.plain-arrow:focus-visible .ring{border-color:var(--accent);transform:scale(1.06)}
 .plain-arrow svg{width:18px;height:18px;display:block}
-.plain-arrow .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase}
+.plain-arrow .lbl{font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:color-mix(in srgb,var(--ink) 72%,var(--dim))}
 
 /* Chevron bounce keyframes (reduced-motion-friendly: no animation) */
 @keyframes chevronBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}
@@ -250,7 +261,7 @@ body.cur-hot .cur-dot{background:#fff}
 }
 .slide h2 em{font-style:italic;color:var(--scene-accent)}
 /* Portrait photo in Contact scene (replaces orb) */
-#portrait{position:fixed;inset:auto;width:clamp(150px,26vh,260px);aspect-ratio:1;left:50%;transform:translateX(-50%);border-radius:50%;object-fit:cover;object-position:center 30%;pointer-events:auto;transition:opacity .3s,transform .3s;}
+#portrait{position:fixed;left:0;top:0;width:clamp(150px,22vh,220px);aspect-ratio:1;border-radius:50%;overflow:hidden;box-sizing:border-box;border:3px solid var(--accent);opacity:0;pointer-events:none;transition:opacity .3s;box-shadow:0 0 60px rgba(190,242,100,.18);will-change:transform,opacity}
 #portrait img{display:block;width:100%;height:100%;border-radius:inherit}
 .word{display:inline-block;white-space:nowrap}
 .lt{
@@ -357,13 +368,15 @@ body.loaded .slide.on .ticker-track{animation-play-state:running}
 .mailbtn:hover{border-color:var(--accent);background:var(--accent);color:#000}
 .socials{
   display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,2vw,30px);
-  margin-top:clamp(20px,3.6vh,36px);
+  margin-top:18px;
   font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
   opacity:0;transition:opacity .7s ease .6s;
 }
 .slide.on .socials{opacity:1}
-.socials a{color:var(--dim);transition:color .3s}
+.socials a{color:color-mix(in srgb,var(--ink) 66%,var(--dim));transition:color .3s}
 .socials a:hover,.socials a:focus-visible{color:var(--accent)}
+/* Lift the Contact footer stack clear of the scroll-cue arrow + peek strip */
+.slide[data-scene="8"]{padding-bottom:20vh}
 .contact-links{
   display:flex;justify-content:center;flex-wrap:wrap;gap:18px;margin-top:14px;
   font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
@@ -487,6 +500,11 @@ body:not(.film-ready) :is(#preloader,#stage,.skip,.cur-dot,.cur-ring,#scroll-spa
 body:not(.film-ready){min-height:0}
 
 body:not(.film-ready) a{cursor:auto}
+/* During boot (before the module adds film-ready) keep the plain page hidden
+   so a reload shows black/header only, never a flash of the fallback page. */
+html.film-boot body:not(.film-ready) #plain{visibility:hidden}
+/* Fallback only: clear the fixed header (film mode peek strip unaffected). */
+body:not(.film-ready) #plain{padding-top:128px}
 #plain :is(h1,h2,.plain-card){scroll-margin-top:100px}
 .slide[data-scene="6"]{width:min(70vw,1000px)}
 .slide[data-scene="6"] h2{font-size:clamp(34px,5.6vw,76px)}
@@ -524,6 +542,15 @@ body:not(.film-ready) a{cursor:auto}
   .slide[data-scene="2"] .cipher{padding:8px 12px;margin-top:10px}
   .skip{background:#050506db}
   .cur-dot,.cur-ring{display:none}
+  .brand{font-size:15px}
+  .head-nav{font-size:10px;letter-spacing:.12em}
+  .slide-links{flex-wrap:wrap}
+  /* Hero: keep the title clear of the orb on narrow screens */
+  .slide[data-scene="0"].slide{top:max(50dvh,170px)}
+  /* Portrait photo matches the smaller mobile orb diameter */
+  #portrait{width:clamp(120px,20vh,180px)}
+  .ticker{padding-left:0}
+  .ticker-track{gap:28px}
   html,body,a,button{cursor:auto}
 }
 </style>
@@ -733,10 +760,14 @@ body:not(.film-ready) a{cursor:auto}
       <a href="https://leetcode.com/u/Abhi_Dhautre/" target="_blank" rel="noopener noreferrer" data-hover>LeetCode</a>
       <a href="https://open.spotify.com/user/qhxmcwzsm8sbx8ac4r6x3oyj0?si=9f20b1b14c5f4958" target="_blank" rel="noopener noreferrer" data-hover>Spotify</a>
     </nav>
-    <div id="portrait" class="hit" style="pointer-events:none; opacity:0; transition:opacity .3s,transform .3s;">
-      <img src="/img/portrait.jpg" alt="Abhishek Dhautre" width="800" height="800" loading="lazy" style="display:none;border-radius:50%;object-fit:cover;object-position:center 30%;width:100%;height:100%;">
-    </div>
   </article>
+
+  <!-- Portrait photo: replaces the orb in the Contact scene.
+       Direct child of #stage (NOT inside a transformed .slide) so its
+       fixed position tracks the orb's screen coordinates set in frame(). -->
+  <div id="portrait" class="hit">
+    <img src="/img/portrait.jpg" alt="Abhishek Dhautre" width="800" height="800" style="display:block;border-radius:50%;object-fit:cover;object-position:center 30%;width:100%;height:100%;">
+  </div>
 </div><!-- /#stage -->
 
 <!-- skip link: jumps to the readable version; flips to "back" once there -->
@@ -929,6 +960,7 @@ body:not(.film-ready) a{cursor:auto}
     if (shown) return;
     shown = true;
     console.error('__film-err:', msg);
+    document.documentElement.classList.remove('film-boot');
     if (document.body.classList.contains('film-ready')) return;
     if (document.getElementById('__film-err')) return;
     var n = document.createElement('div');
@@ -1253,7 +1285,9 @@ function settle(){
      scroll sample: some browsers apply the first notch before the input event. */
   const delta = y - restY[startIdx];
   let target = startIdx;
-  if (Math.abs(delta) < 0.012 * maxScroll){
+  /* One wheel notch (~100px) must advance exactly one scene: the deadzone is
+     only a small accidental-touch guard, not a fraction of a scene segment. */
+  if (Math.abs(delta) < 24){
     target = startIdx;
   } else if (delta > 0){
     target = 8;
@@ -1267,7 +1301,7 @@ function settle(){
     }
   }
   target = clamp(target, 0, 8);
-  if (DEBUG) window.__gesture = { phase:'settle', y, start:gestureStartY, startIdx, delta, target, deadzone:0.012 * maxScroll };
+  if (DEBUG) window.__gesture = { phase:'settle', y, start:gestureStartY, startIdx, delta, target, deadzone:24 };
   if (Math.abs(scrollY - restY[target]) > 1) tweenTo(restY[target]);
 }
 
@@ -1667,7 +1701,7 @@ const orbUniforms = {
 const orbGeo = new THREE.IcosahedronGeometry(1.6, lite ? ORB_DETAIL_LITE : (mobile ? ORB_DETAIL_MOBILE : ORB_DETAIL_FULL));
 const orbMat = new THREE.MeshPhysicalMaterial({
   color: 0xdfe4ea, metalness: 0.95, roughness: 0.08, clearcoat: 0.6, clearcoatRoughness: 0.12,
-  envMapIntensity: 1.6,
+  envMapIntensity: 1.6, transparent: true,
 });
 orbMat.onBeforeCompile = shader => {
   shader.uniforms.uTime = orbUniforms.uTime;
@@ -2064,7 +2098,7 @@ function updateCamera(p, dt){
   const screenWidth = mobile ? 0.80 : Math.min(0.42,0.5 - 152/innerWidth);
   const screenZoom = Math.min(1, halfHeight * camera.aspect * screenWidth / (SCREEN_W/2),
     halfHeight * (mobile ? 0.20 : 0.68) / (SCREEN_H/2));
-  camera.zoom = lerp(mobile ? 0.52 : 1, screenZoom, weight);
+  camera.zoom = lerp(mobile ? 0.44 : 1, screenZoom, weight);
   camera.updateProjectionMatrix();
   // Shift the optical centre into the column opposite the text.
   camera.projectionMatrix.elements[8] = mobile ? 0 : lerp(framing[seg], framing[seg+1], travel);
@@ -2114,6 +2148,7 @@ const tintCur = new THREE.Vector3(...TINTS[0]);
 const tintTgt = new THREE.Vector3(...TINTS[0]);
 let last = performance.now(), elapsed = 0, raf = 0, hidden = false;
 let slowSince = 0, debugAt = 0, onceError = false;
+const portraitEl = document.getElementById('portrait');
 
 function updateDebug(now, avgMs, sceneIdx){
   if (!DEBUG || now - debugAt < 250) return;
@@ -2191,6 +2226,14 @@ function frame(now){
 
     if (!NODOM) updateSlides(smoothP);
     updateSkip();
+    /* Portrait: fades in with the Contact weight as the orb fades out.
+       Gated to scene 8 (smoothP >= 8/9) like the orb fade, so it never
+       appears over the About-scene orb; hidden in the plain version. */
+    if (portraitEl){
+      const portraitW = (scrollY >= runway || smoothP < 8 / 9) ? 0 : clamp((smoothP * 9 - 7) / 2, 0, 1);
+      portraitEl.style.opacity = portraitW.toFixed(3);
+      portraitEl.style.pointerEvents = portraitW >= 1 ? 'auto' : 'none';
+    }
     if (scrollY >= runway) return;
 
     /* ---- WebGL updates ---- */
@@ -2232,21 +2275,24 @@ function frame(now){
   orbGroup.position.x += (orbTX - orbGroup.position.x) * orbEase;
   orbGroup.position.y += (orbTY - orbGroup.position.y) * orbEase;
   orbGroup.scale.setScalar(orbGroup.scale.x + ((1 - contactWeight) - orbGroup.scale.x) * orbEase);
-  /* Fade orb out as contact weight rises (using material opacity, not DOM style) */
-  if (!REDUCED && !NOORB){
+  /* Fade orb out as contact weight rises (using material opacity, not DOM style).
+     The portrait photo crossfades in over the same weight, so orb and photo
+     never overlap (reduced-motion included: opacity-only crossfade). */
+  if (!NOORB){
     orbMat.opacity = 1 - contactWeight;
-    if (contactWeight >= 1){
-      orbGroup.visible = false;
-    } else {
-      orbGroup.visible = true;
-    }
+    orbGroup.visible = contactWeight < 1;
   } else {
-    /* Reduced or reduced-motion: keep orb fully visible */
-    orbMat.opacity = 1;
-    orbGroup.visible = true;
+    orbGroup.visible = false;
   }
   orbGroup.updateMatrixWorld();
   orbNDC.setFromMatrixPosition(orbGroup.matrixWorld).project(camera);
+  /* Pin the portrait photo to the orb's screen centre — it occupies exactly
+     the spot the orb was measured to clear the Contact text at. */
+  if (portraitEl){
+    const portraitPx = (orbNDC.x + 1) / 2 * innerWidth;
+    const portraitPy = (1 - orbNDC.y) / 2 * innerHeight;
+    portraitEl.style.transform = `translate(${portraitPx.toFixed(1)}px,${portraitPy.toFixed(1)}px) translate(-50%,-50%)`;
+  }
   camUp.setFromMatrixColumn(camera.matrixWorld, 1);
   orbLimb.setFromMatrixPosition(orbGroup.matrixWorld)
     .addScaledVector(camUp, 1.6 * orbGroup.scale.x).project(camera);
@@ -2382,6 +2428,7 @@ try{
 catch(e){
   if (!onceError){ onceError = true; console.error('startup error:', e); }
   document.body.classList.remove('film-ready');
+  document.documentElement.classList.remove('film-boot');
   showWebglError();
 }
 // Portrait preload: starts loading portrait.jpg early so it doesn't pop in at Contact
